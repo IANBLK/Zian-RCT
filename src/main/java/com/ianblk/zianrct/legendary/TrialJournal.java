@@ -46,6 +46,8 @@ public class TrialJournal {
     public synchronized Entry get(UUID player,String trainer){requireHealthy();return entries.get(key(player,trainer));}
     public synchronized List<Entry> forPlayer(UUID player){requireHealthy();return List.copyOf(byPlayer.getOrDefault(player,List.of()));}
     public synchronized List<Entry> all(){requireHealthy();return List.copyOf(entries.values());}
+    /** Cualquier entrada de ese entrenador (todas comparten jefe, especie, nivel y shiny), sin recorrer el resto. */
+    public synchronized Entry anyForTrainer(String trainer){requireHealthy();return entries.values().stream().filter(e->e.trainer().equals(trainer)).findFirst().orElse(null);}
     public synchronized boolean unlock(UUID player,String trainer,String boss,String species,int level,int shinyDenominator,UUID battle) throws IOException {
         requireHealthy();if(get(player,trainer)!=null)return false;
         put(new Entry(player,trainer,boss,species,level,shinyDenominator,battle,null,null,List.of(),false,Phase.UNLOCKED));return true;

@@ -76,7 +76,7 @@ public final class LegendaryTrials {
         if(CustomTrainerStore.all().values().stream().anyMatch(t->t.trial()!=null && t.trial().boss().equals(d.id())) && (!d.difficulty().equals("JEFE") || d.trial()!=null))
             throw new LocalizedException.Argument("zianrct.err.trial_boss_locked","Este entrenador desbloquea una prueba: debe seguir siendo JEFE y no puede convertirse en otra prueba.");
         if(d.trial()==null){
-            if(journal!=null && journal.all().stream().anyMatch(e->e.trainer().equals(d.id())))throw new LocalizedException.Argument("zianrct.err.trial_has_progress","No elimines una prueba con progreso registrado.");
+            if(journal!=null && journal.anyForTrainer(d.id())!=null)throw new LocalizedException.Argument("zianrct.err.trial_has_progress","No elimines una prueba con progreso registrado.");
             return;
         }
         if(!d.format().equals("GEN_9_SINGLES") || d.team().size()!=1 || d.trial().boss().equals(d.id()))throw new LocalizedException.Argument("zianrct.err.trial_requirements","La prueba requiere un solo legendario, batalla individual y otro jefe.");
@@ -85,7 +85,7 @@ public final class LegendaryTrials {
         var m=d.team().getFirst();var species=PokemonSpecies.getByIdentifier(net.minecraft.resources.ResourceLocation.parse(m.species().contains(":")?m.species():"cobblemon:"+m.species()));
         if(species==null || !species.getImplemented() || !(species.getLabels().contains("legendary") || species.getLabels().contains("mythical")))throw new LocalizedException.Argument("zianrct.err.trial_species","El equipo de esta prueba debe ser un Pokémon legendario o singular implementado.");
         if(journal==null)throw new LocalizedException.Argument("zianrct.err.trial_journal","Registro de pruebas no disponible.");
-        for(var e:journal.all())if(e.trainer().equals(d.id()) && (!e.boss().equals(d.trial().boss()) || !e.species().equals(m.species()) || e.level()!=m.level() || e.shinyDenominator()!=d.trial().shinyDenominator()))
+        var e=journal.anyForTrainer(d.id());if(e!=null && (!e.boss().equals(d.trial().boss()) || !e.species().equals(m.species()) || e.level()!=m.level() || e.shinyDenominator()!=d.trial().shinyDenominator()))
             throw new LocalizedException.Argument("zianrct.err.trial_no_change","No cambies jefe, especie, nivel o shiny de una prueba que ya tiene progreso. Usa un ID nuevo.");
     }
     public static void won(ServerPlayer player,String trainer,UUID battle){

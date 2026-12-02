@@ -26,9 +26,11 @@ final class ShardedRewardJournal extends RewardJournal {
             .equals(name.substring(prefix.length())))
       throw new IOException("Invalid rewards directory");
     directory = manifest.getParent().resolve(name);
-    limit = model.get("cacheLimit").getAsBigDecimal().intValueExact();
-    if (limit < 1 || limit > 64 || !StorageFiles.isDirectory(directory) || StorageFiles.isSymbolicLink(directory))
+    int declared = model.get("cacheLimit").getAsBigDecimal().intValueExact();
+    if (declared < 1 || declared > 64 || !StorageFiles.isDirectory(directory) || StorageFiles.isSymbolicLink(directory))
       throw new IOException("Invalid rewards cache/directory");
+    /* con decenas de jugadores en línea, 32 vaciaba la caché en cada consulta */
+    limit = Math.max(declared, 256);
   }
 
   private RewardJournal owner(UUID player) {

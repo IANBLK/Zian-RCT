@@ -21,4 +21,14 @@ class TrialShardsTest {
     for(int i=0;i<64;i++)loaded.forPlayer(UUID.randomUUID());
     assertEquals(frozen.pokemon(),loaded.get(a,"zian_custom_guardian").pokemon());
   }
+  @Test void trainerIndexAvoidsScanningAndTracksNewUnlocks()throws Exception {
+    Path path=root.resolve("trials.json");var old=TrialJournal.open(path);UUID a=UUID.randomUUID();
+    old.unlock(a,"zian_custom_guardian","zian_custom_boss","mew",50,512,UUID.randomUUID());
+    TrialStorageMaintenance.migrateOffline(path);var loaded=TrialJournal.open(path);
+    assertEquals("mew",loaded.anyForTrainer("zian_custom_guardian").species());
+    assertNull(loaded.anyForTrainer("zian_custom_other"));
+    assertTrue(loaded.unlock(UUID.randomUUID(),"zian_custom_other","zian_custom_boss","mew",60,512,UUID.randomUUID()));
+    assertEquals(60,loaded.anyForTrainer("zian_custom_other").level());
+    assertEquals(60,TrialJournal.open(path).anyForTrainer("zian_custom_other").level());
+  }
 }
