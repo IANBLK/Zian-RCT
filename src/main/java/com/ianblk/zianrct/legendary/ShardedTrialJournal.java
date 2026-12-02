@@ -25,13 +25,24 @@ final class ShardedTrialJournal extends TrialJournal {
   static final int MIN_CACHE=256;
   /** Una entrada por entrenador con progreso: evita leer todos los archivos en cada victoria contra un jefe. */
   private final Map<String,Entry> byTrainer=new HashMap<>();
+  /** Si algún archivo de jugador no se pudo leer, el índice no es fiable: solo la edición de pruebas queda bloqueada. */
+  private boolean indexIncomplete;
   private void indexTrainers()throws IOException {
     try(var files=StorageFiles.list(directory)){
-      for(var file:files.filter(p->p.getFileName().toString().endsWith(".json")).toList())
-        for(var entry:TrialJournal.open(file).all())byTrainer.putIfAbsent(entry.trainer(),entry);
+      for(var file:files.filter(p->p.getFileName().toString().endsWith(".json")).toList()){
+        try{for(var entry:TrialJournal.open(file).all())byTrainer.putIfAbsent(entry.trainer(),entry);}
+        catch(IOException|RuntimeException error){
+          indexIncomplete=true;
+          org.slf4j.LoggerFactory.getLogger("zianrct").error("Trial file {} unreadable; trial editing blocked until reviewed",file,error);
+          com.ianblk.zianrct.UsageAlerts.failed("trial-index","El índice de pruebas legendarias (archivo "+file.getFileName()+" ilegible; no se pueden editar pruebas)",error);
+        }
+      }
     }
   }
-  @Override public synchronized Entry anyForTrainer(String trainer){return byTrainer.get(trainer);}
+  @Override public synchronized Entry anyForTrainer(String trainer){
+    if(indexIncomplete)throw new IllegalStateException("Trial index incomplete: an unreadable player file; review the log");
+    return byTrainer.get(trainer);
+  }
   private TrialJournal owner(UUID player){
     if(StorageFiles.exists(manifest.resolveSibling(manifest.getFileName()+".maintenance")))throw new IllegalStateException("Trial maintenance in progress");
     var old=cache.get(player);if(old!=null)return old;

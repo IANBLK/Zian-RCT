@@ -31,4 +31,13 @@ class TrialShardsTest {
     assertEquals(60,loaded.anyForTrainer("zian_custom_other").level());
     assertEquals(60,TrialJournal.open(path).anyForTrainer("zian_custom_other").level());
   }
+  @Test void unreadablePlayerFileOnlyBlocksTheTrainerIndex()throws Exception {
+    Path path=root.resolve("trials.json");var old=TrialJournal.open(path);UUID a=UUID.randomUUID();
+    old.unlock(a,"zian_custom_guardian","zian_custom_boss","mew",50,512,UUID.randomUUID());
+    Path dir=TrialStorageMaintenance.migrateOffline(path);
+    Files.writeString(dir.resolve(UUID.randomUUID()+".json"),"{ broken");
+    var loaded=TrialJournal.open(path);
+    assertThrows(IllegalStateException.class,()->loaded.anyForTrainer("zian_custom_guardian"));
+    assertEquals(1,loaded.forPlayer(a).size());
+  }
 }
