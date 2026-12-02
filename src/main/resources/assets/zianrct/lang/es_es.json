@@ -484,5 +484,6 @@
   "zianrct.reward.cmd.repeat_min": "El tiempo mínimo para un premio repetible es de %s minutos.",
   "zianrct.alert.legendary_disabled": "El registro de pruebas legendarias se ha desactivado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.",
   "zianrct.alert.legendary_start_failed": "El registro de pruebas legendarias no se pudo abrir (%s). Las pruebas quedan bloqueadas; el archivo original se conserva.",
-  "zianrct.alert.medal_disabled": "Las medallas están desactivadas: no se pudo abrir el archivo de medallas (%s). El archivo original se conserva; revisa el log."
+  "zianrct.alert.medal_disabled": "Las medallas están desactivadas: no se pudo abrir el archivo de medallas (%s). El archivo original se conserva; revisa el log.",
+  "zianrct.alert.journal_blocked": "%s se ha bloqueado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo."
 }

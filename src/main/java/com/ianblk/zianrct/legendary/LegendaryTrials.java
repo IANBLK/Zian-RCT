@@ -70,7 +70,7 @@ public final class LegendaryTrials {
                 case APPLYING,REVIEW->Component.translatableWithFallback("zianrct.legendary.needs_confirmation","La entrega de tu Pokémon necesita confirmación; no se repetirá automáticamente.");
                 case DELIVERED->Component.translatableWithFallback("zianrct.legendary.delivered","Ya superaste la prueba y recibiste tu Pokémon. Este desafío es único.");
             };
-        }catch(Exception e){return Component.translatableWithFallback("zianrct.legendary.verify_failed","No se pudo verificar tu prueba. Consulta al administrador.");}
+        }catch(Exception e){com.ianblk.zianrct.OpAlerts.warnLimited("legendary-blocked","Legendary trial check failed for "+trainer,e);return Component.translatableWithFallback("zianrct.legendary.verify_failed","No se pudo verificar tu prueba. Consulta al administrador.");}
     }
     public static void validate(CustomTrainer d){
         if(CustomTrainerStore.all().values().stream().anyMatch(t->t.trial()!=null && t.trial().boss().equals(d.id())) && (!d.difficulty().equals("JEFE") || d.trial()!=null))

@@ -61,7 +61,7 @@ public final class TrainerRewardService {
             if(remaining==-2)return Component.translatableWithFallback("zianrct.reward.resolve_previous","Reclama o resuelve el premio anterior antes de repetir este desafío. /zianrct reward pending");
             if(remaining>0)return Component.translatableWithFallback("zianrct.reward.available_in","Este desafío vuelve a estar disponible en %s.",waitText(remaining));
             return null;
-        }catch(Exception error){return Component.translatableWithFallback("zianrct.reward.verify_failed","No se pudo verificar este desafío. Consulta al administrador.");}
+        }catch(Exception error){com.ianblk.zianrct.OpAlerts.warnLimited("reward-verify","Reward verification failed for "+trainer,error);return Component.translatableWithFallback("zianrct.reward.verify_failed","No se pudo verificar este desafío. Consulta al administrador.");}
     }
     private static Component waitText(long millis){
         return com.ianblk.zianrct.Messages.c(RewardMessages.waitFor(millis));
@@ -203,7 +203,7 @@ public final class TrainerRewardService {
         try {
             ItemStack stack = item(player, part.data());
             return stack.isEmpty() ? "Objeto no disponible" : stack.getCount() + " x " + stack.getHoverName().getString();
-        } catch (Exception error) { return "Objeto no disponible"; }
+        } catch (Exception error) { com.ianblk.zianrct.OpAlerts.warnLimited("reward-describe","Reward item could not be described",error); return "Objeto no disponible"; }
     }
     public void claim(ServerPlayer player, UUID id) throws IOException {
         ready();
@@ -228,7 +228,7 @@ public final class TrainerRewardService {
                     ItemStack item = item(player, part.data());
                     return item.isEmpty() || item.getCount() > item.getMaxStackSize()
                             ? "configured_item_unavailable" : !fits(player, item) ? "inventory_full" : null;
-                } catch (Exception error) { return "configured_item_invalid"; }
+                } catch (Exception error) { com.ianblk.zianrct.OpAlerts.warnLimited("reward-item","Configured reward item is invalid: "+part.data(),error); return "configured_item_invalid"; }
             }
             public RewardDelivery.Result apply(RewardClaim.Part part) throws Exception {
                 if (part.kind() == RewardClaim.Kind.COINS) return wallet.credit(player.getUUID(), part.data(), part.amount());

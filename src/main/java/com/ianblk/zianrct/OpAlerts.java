@@ -40,6 +40,11 @@ public final class OpAlerts {
                 what, level == 2 ? "80 %" : "50 %", String.format(Locale.ROOT, "%,d", used), String.format(Locale.ROOT, "%,d", cap)));
     }
 
+    static void failureAlert(String id, String what, String detail) {
+        raise("failed:" + id, Component.translatableWithFallback("zianrct.alert.journal_blocked",
+                "%s se ha bloqueado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.", what, detail));
+    }
+
     /** true como mucho una vez por intervalo y clave; para no llenar el log con el mismo error. */
     public static synchronized boolean logAllowed(String key, long intervalMillis) {
         long now = System.currentTimeMillis();

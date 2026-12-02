@@ -484,5 +484,6 @@
   "zianrct.reward.cmd.repeat_min": "The minimum time for a repeatable reward is %s minutes.",
   "zianrct.alert.legendary_disabled": "The legendary trials journal was disabled by a write error (%s). Check the log and restart after checking the file.",
   "zianrct.alert.legendary_start_failed": "The legendary trials journal could not be opened (%s). Trials are blocked; the original file is kept.",
-  "zianrct.alert.medal_disabled": "Medals are disabled: the medal file could not be opened (%s). The original file is kept; check the log."
+  "zianrct.alert.medal_disabled": "Medals are disabled: the medal file could not be opened (%s). The original file is kept; check the log.",
+  "zianrct.alert.journal_blocked": "%s has been blocked by a write error (%s). Check the log and restart after checking the file."
 }
