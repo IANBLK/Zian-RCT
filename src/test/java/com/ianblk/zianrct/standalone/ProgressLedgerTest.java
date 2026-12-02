@@ -44,4 +44,14 @@ class ProgressLedgerTest {
         assertThrows(java.io.IOException.class,()->ledger.record(UUID.randomUUID(),"boss",true));
         assertTrue(ledger.defeated().isEmpty());assertEquals("keep",Files.readString(path.resolve("obstruction")));
     }
+    @Test void onlyRecentBattleIdsAreKeptButRecentDuplicatesStillRejected() throws Exception {
+        Path path=root.resolve("player.json");var ledger=ProgressLedger.open(path,Set.of(),false);
+        UUID first=UUID.randomUUID(),recent=null;
+        ledger.record(first,"t",true);
+        for(int i=0;i<ProgressLedger.MAX_BATTLES+10;i++){recent=UUID.randomUUID();assertTrue(ledger.record(recent,"t",true));}
+        assertEquals(ProgressLedger.MAX_BATTLES,com.google.gson.JsonParser.parseString(Files.readString(path)).getAsJsonObject().getAsJsonArray("battles").size());
+        var restored=ProgressLedger.open(path,Set.of());
+        assertFalse(restored.record(recent,"t",true));
+        assertTrue(restored.record(first,"t",true));
+    }
 }
