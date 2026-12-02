@@ -33,7 +33,7 @@ final class ShardedTrialJournal extends TrialJournal {
         try{for(var entry:TrialJournal.open(file).all())byTrainer.putIfAbsent(entry.trainer(),entry);}
         catch(IOException|RuntimeException error){
           indexIncomplete=true;
-          org.slf4j.LoggerFactory.getLogger("zianrct").error("Trial file {} unreadable; trial editing blocked until reviewed",file,error);
+          /* el aviso (UsageAlerts.failed -> OpAlerts.raise) ya deja el error en el log */
           com.ianblk.zianrct.UsageAlerts.failed("trial-index","El índice de pruebas legendarias (archivo "+file.getFileName()+" ilegible; no se pueden editar pruebas)",error);
         }
       }
