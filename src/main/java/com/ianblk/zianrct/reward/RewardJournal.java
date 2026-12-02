@@ -262,7 +262,7 @@ public class RewardJournal {
 
   private void block(IOException error) {
     healthy = false;
-    com.ianblk.zianrct.UsageAlerts.failed("reward:" + path.getFileName(), "El registro de premios " + path.getFileName(), error);
+    com.ianblk.zianrct.UsageAlerts.failed("reward-write", "El registro de premios", error);
   }
 
   private record Model(int schemaVersion, List<RewardClaim> claims) {}

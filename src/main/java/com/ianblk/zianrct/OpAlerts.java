@@ -18,8 +18,8 @@ public final class OpAlerts {
     /** Registra el aviso (se repite a quien entre) y lo manda ahora a los OP conectados si es nuevo o cambió. */
     public static synchronized void raise(String id, Component message) {
         var old = ACTIVE.put(id, message);
-        ZianRCT.LOGGER.error("[ZIAN-ALERT] {}: {}", id, Messages.plain(message));
         if (old != null && old.equals(message)) return;
+        ZianRCT.LOGGER.error("[ZIAN-ALERT] {}: {}", id, Messages.plain(message));
         if (server != null) for (var player : server.getPlayerList().getPlayers()) send(player, message);
     }
 

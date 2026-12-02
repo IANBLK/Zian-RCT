@@ -75,6 +75,6 @@ public class TrialJournal {
         StorageFiles.createDirectories(path.getParent());Path temporary=StorageFiles.createTempFile(path.getParent(),"zianrct-trial-",".tmp");
         try{StorageFiles.write(temporary,bytes);try(var channel=StorageFiles.channel(temporary,StandardOpenOption.WRITE)){channel.force(true);}
             StorageFiles.move(temporary,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);if(!System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("windows"))try(var directory=StorageFiles.channel(path.toAbsolutePath().getParent(),StandardOpenOption.READ)){directory.force(true);}entries.clear();entries.putAll(next);reindex();
-        }catch(IOException error){healthy=false;com.ianblk.zianrct.UsageAlerts.failed("trial:"+path.getFileName(),"El registro de pruebas legendarias "+path.getFileName(),error);throw error;}finally{StorageFiles.deleteIfExists(temporary);}
+        }catch(IOException error){healthy=false;com.ianblk.zianrct.UsageAlerts.failed("trial-write","El registro de pruebas legendarias",error);throw error;}finally{StorageFiles.deleteIfExists(temporary);}
     }
 }
