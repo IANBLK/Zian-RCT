@@ -48,14 +48,15 @@ public final class LegendaryTrials {
     }
     public static void start(MinecraftServer s){server=s;journal=null;verifying.clear();ticks=0;smokePlayer=null;smokeBegan=0;smokeDone=false;
         try{journal=TrialJournal.open(s.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-legendary-trials.json"));}
-        catch(Exception e){ZianRCT.LOGGER.error("Legendary trials unavailable; journal preserved",e);}
+        catch(Exception e){ZianRCT.LOGGER.error("Legendary trials unavailable; journal preserved",e);
+            com.ianblk.zianrct.OpAlerts.raise("legendary-start",Component.translatableWithFallback("zianrct.alert.legendary_start_failed","El registro de pruebas legendarias no se pudo abrir (%s). Las pruebas quedan bloqueadas; el archivo original se conserva.",String.valueOf(e.getMessage())));}
     }
     public static void stop(){server=null;journal=null;verifying.clear();smokePlayer=null;}
     public static boolean interested(String trainer){return CustomTrainerStore.all().values().stream().anyMatch(d->d.trial()!=null && (d.id().equals(trainer)||d.trial().boss().equals(trainer)));}
     public static boolean delivered(UUID player,String trainer){var entry=journal==null?null:journal.get(player,trainer);return entry!=null && entry.phase()==TrialJournal.Phase.DELIVERED;}
     public static boolean canStart(UUID player,String trainer){
         var d=CustomTrainerStore.get(trainer);if(d==null || d.trial()==null)return true;
-        try{validate(d);var entry=journal==null?null:journal.get(player,trainer);return entry!=null && entry.phase()==TrialJournal.Phase.UNLOCKED;}catch(Exception e){return false;}
+        try{validate(d);var entry=journal==null?null:journal.get(player,trainer);return entry!=null && entry.phase()==TrialJournal.Phase.UNLOCKED;}catch(Exception e){com.ianblk.zianrct.OpAlerts.warnLimited("legendary-canstart","Legendary canStart check failed for "+trainer,e);return false;}
     }
     public static Component blocked(ServerPlayer player,String trainer){
         var d=CustomTrainerStore.get(trainer);if(d==null || d.trial()==null)return null;
@@ -196,13 +197,24 @@ public final class LegendaryTrials {
                 var participant=server.getPlayerList().getPlayer(UUID.fromString(key.substring(0,36)));
                 if(participant!=null)online.put(participant.getUUID(),participant);
             }
-            for(var player:online.values())for(var entry:journal.forPlayer(player.getUUID()))if(entry.phase()==TrialJournal.Phase.APPLYING){
-            String key=entry.player()+":"+entry.trainer();
-            try{if(verify(player,entry)){verifying.remove(key);continue;}}
-            catch(Exception e){ZianRCT.LOGGER.warn("Legendary delivery readback failed: {}",key,e);}
-            Long began=verifying.get(key);
-            if(began==null || System.currentTimeMillis()-began>10000){journal.phase(entry.player(),entry.trainer(),TrialJournal.Phase.REVIEW);verifying.remove(key);}
-        }}catch(Exception e){ZianRCT.LOGGER.error("Legendary trial verification unavailable",e);journal=null;}
+            for(var player:online.values()){
+                /* un jugador con el archivo dañado o una transición rechazada no debe frenar a los demás */
+                try{for(var entry:journal.forPlayer(player.getUUID()))if(entry.phase()==TrialJournal.Phase.APPLYING){
+                    String key=entry.player()+":"+entry.trainer();
+                    try{if(verify(player,entry)){verifying.remove(key);continue;}}
+                    catch(Exception e){ZianRCT.LOGGER.warn("Legendary delivery readback failed: {}",key,e);}
+                    Long began=verifying.get(key);
+                    if(began==null || System.currentTimeMillis()-began>10000){journal.phase(entry.player(),entry.trainer(),TrialJournal.Phase.REVIEW);verifying.remove(key);}
+                }}
+                catch(java.io.UncheckedIOException e){ZianRCT.LOGGER.error("Legendary journal of {} unreadable; skipped",player.getUUID(),e);}
+                catch(java.io.IOException e){throw e;}
+                catch(Exception e){ZianRCT.LOGGER.error("Legendary trial verification failed for {}",player.getUUID(),e);}
+            }
+        }catch(java.io.IOException e){
+            /* solo un error de escritura anula el diario; se avisa a los OP */
+            ZianRCT.LOGGER.error("Legendary trial journal write failed; journal disabled",e);journal=null;
+            com.ianblk.zianrct.OpAlerts.raise("legendary-write",Component.translatableWithFallback("zianrct.alert.legendary_disabled","El registro de pruebas legendarias se ha desactivado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.",String.valueOf(e.getMessage())));
+        }catch(RuntimeException e){ZianRCT.LOGGER.error("Legendary trial verification unavailable",e);}
     }
     public static void claim(ServerPlayer player){
         if(journal==null){player.sendSystemMessage(com.ianblk.zianrct.Messages.format(Component.translatableWithFallback("zianrct.legendary.registry_unavailable","Registro de pruebas no disponible.")));return;}
