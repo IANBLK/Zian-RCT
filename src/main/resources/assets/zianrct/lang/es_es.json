@@ -478,5 +478,8 @@
   "zianrct.npc.rewards_unavailable_log": "Recompensas no disponibles; revisa el log.",
   "zianrct.npc.rewards_unavailable": "Recompensas no disponibles.",
   "zianrct.legendary.shiny_species": "%s shiny",
-  "zianrct.legendary.plain_species": "%s"
+  "zianrct.legendary.plain_species": "%s",
+  "zianrct.alert.usage": "%s ha llegado al %s de su límite (%s de %s). Revísalo antes de que se llene.",
+  "zianrct.alert.reward_migration_failed": "Los premios de entrenadores están bloqueados: no se pudo migrar el registro a v3 (%s). El archivo original se conserva; revisa el log.",
+  "zianrct.reward.cmd.repeat_min": "El tiempo mínimo para un premio repetible es de %s minutos."
 }

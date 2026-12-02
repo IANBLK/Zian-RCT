@@ -253,6 +253,7 @@ public class RewardJournal {
       claims.clear();
       claims.putAll(candidate);
       reindex();
+      com.ianblk.zianrct.UsageAlerts.check("reward:" + path.getFileName(), "El registro de premios " + path.getFileName(), candidate.size(), 20000);
     } catch (IOException error) {
       healthy = false;
       throw error;

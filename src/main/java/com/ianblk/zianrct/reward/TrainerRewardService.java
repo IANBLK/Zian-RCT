@@ -86,7 +86,15 @@ public final class TrainerRewardService {
         config=null;journal=null;wallet=null;
         try {
             config = TrainerRewardConfig.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"));
-            journal = RewardJournal.open(server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
+            Path ledger = server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json");
+            try{var migrated=RewardStorageMaintenance.migrateIfNeeded(ledger);
+                if(migrated!=null)ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=reward_journal_migrated_v3 players={} claims={} archive={}",migrated.players(),migrated.claims(),migrated.archive());}
+            catch(IOException|RuntimeException failure){
+                com.ianblk.zianrct.OpAlerts.raise("reward-migration",Component.translatableWithFallback("zianrct.alert.reward_migration_failed","Los premios de entrenadores están bloqueados: no se pudo migrar el registro a v3 (%s). El archivo original se conserva; revisa el log.",String.valueOf(failure.getMessage())));
+                throw failure;
+            }
+            com.ianblk.zianrct.OpAlerts.clear("reward-migration");
+            journal = RewardJournal.open(ledger);
             bindWallet();
             ZianRCT.LOGGER.info("Zian RCT trainer rewards ready: {} definitions, {}", config.definitions().size(), walletStatus);
         } catch (Exception error) {

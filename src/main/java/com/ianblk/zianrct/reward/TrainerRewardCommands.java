@@ -21,6 +21,7 @@ public final class TrainerRewardCommands {
         source.sendSuccess(() -> Component.translatableWithFallback("zianrct.reward.cmd.saved","Recompensa de %s guardada. Es única por jugador; solo afecta futuras victorias.",trainer), true);
     }
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestTrainers(TrainerRewardService service,com.mojang.brigadier.suggestion.SuggestionsBuilder b){var ids=new java.util.LinkedHashSet<String>();try{com.ianblk.zianrct.config.ConfigState.current().activeProfileConfig().chain().forEach(c->ids.add(c.trainer()));ids.addAll(service.definitions().keySet());}catch(RuntimeException ignored){}return SharedSuggestionProvider.suggest(ids,b);}
+    static final long MIN_REPEAT_MINUTES = 10;
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, TrainerRewardService service) {
         var reward = Commands.literal("reward");
         reward.then(Commands.literal("next").requires(s -> RctPermissions.allows(s,"rewards.claim",false))
@@ -36,6 +37,7 @@ public final class TrainerRewardCommands {
                         })))
                         .then(Commands.literal("repeat").then(Commands.argument("minutes",LongArgumentType.longArg(1,43200))
                                 .executes(c -> execute(c.getSource(),()->{
+                                    if(LongArgumentType.getLong(c,"minutes")<MIN_REPEAT_MINUTES)throw new com.ianblk.zianrct.LocalizedException.Argument("zianrct.reward.cmd.repeat_min","El tiempo mínimo para un premio repetible es de %s minutos.",MIN_REPEAT_MINUTES);
                                     service.policy(StringArgumentType.getString(c,"trainer"),RewardDefinition.Mode.REPEAT,LongArgumentType.getLong(c,"minutes"));
                                     c.getSource().sendSuccess(()->Component.translatableWithFallback("zianrct.reward.cmd.repeat_saved","Premio repetible guardado; aplicando revancha de RCT."),true);
                                 }))))));

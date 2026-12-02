@@ -21,6 +21,55 @@ public final class RewardStorageMaintenance {
 
   public record Result(int players, int claims, Path directory, Path archive) {}
 
+  private static final String MARKER_PREFIX = "Offline rewards migration; directory=";
+
+  /**
+   * Arranque del servidor: pasa un registro v1/v2 (o ausente) al formato v3 por jugador. Idempotente:
+   * un v3 no se toca y una migración interrumpida se recupera. El original queda en .archive-*.
+   */
+  public static Result migrateIfNeeded(Path path) throws IOException {
+    return migrateIfNeeded(path, p -> {});
+  }
+
+  static Result migrateIfNeeded(Path path, Fault fault) throws IOException {
+    path = path.toAbsolutePath().normalize();
+    recoverInterrupted(path);
+    if (StorageFiles.exists(path)) {
+      int version = version(path);
+      if (version == 3 || version > 3) return null;
+    }
+    var result = migrateOffline(path, fault);
+    if (!(RewardJournal.open(path) instanceof ShardedRewardJournal))
+      throw new IOException("Migrated rewards ledger did not reopen as v3; original preserved");
+    return result;
+  }
+
+  private static int version(Path path) throws IOException {
+    try {
+      return RewardFiles.read(path, 16777216).getAsJsonObject().get("schemaVersion").getAsBigDecimal().intValueExact();
+    } catch (RuntimeException error) {
+      throw new IOException("Unreadable rewards ledger; original preserved", error);
+    }
+  }
+
+  /** Un marcador huérfano (caída a mitad) se retira solo si el original sigue intacto o el v3 ya apunta a su directorio. */
+  private static void recoverInterrupted(Path path) throws IOException {
+    Path marker = path.resolveSibling(path.getFileName() + ".maintenance");
+    if (!StorageFiles.exists(marker)) return;
+    String text = StorageFiles.readString(marker);
+    if (!text.startsWith(MARKER_PREFIX)) throw new IOException("Reward storage maintenance in progress");
+    String name = text.substring(MARKER_PREFIX.length()).trim();
+    if (StorageFiles.exists(path)) {
+      var json = RewardFiles.read(path, 16777216).getAsJsonObject();
+      int version = json.get("schemaVersion").getAsBigDecimal().intValueExact();
+      if (version == 3 && !json.get("directory").getAsString().equals(name))
+        throw new IOException("Reward maintenance marker does not match the ledger; review manually");
+      if (version > 3) throw new IOException("Unsupported rewards ledger version; original preserved");
+    }
+    StorageFiles.deleteIfExists(marker);
+    forceDirectory(path.getParent());
+  }
+
   public static Result migrateOffline(Path path) throws IOException {
     return migrateOffline(path, p -> {});
   }
@@ -59,7 +108,7 @@ public final class RewardStorageMaintenance {
     boolean ownsMarker = false;
     try {
       StorageFiles.writeString(
-          marker, "Offline rewards migration; directory=" + name, StandardOpenOption.CREATE_NEW);
+          marker, MARKER_PREFIX + name, StandardOpenOption.CREATE_NEW);
       ownsMarker = true;
       forceFile(marker);
       forceDirectory(parent);
