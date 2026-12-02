@@ -36,6 +36,9 @@ public final class MedalService {
         } catch (IOException | RuntimeException exception) {
             this.store = null;
             backupCorrupt(path);
+            com.ianblk.zianrct.OpAlerts.raise("medal-store", Component.translatableWithFallback("zianrct.alert.medal_disabled",
+                    "Las medallas están desactivadas: no se pudo abrir el archivo de medallas (%s). El archivo original se conserva; revisa el log.",
+                    String.valueOf(exception.getMessage())));
             ZianRCT.LOGGER.error(
                     "Zian RCT medal persistence could not be opened. Medal grants are disabled for this server session.",
                     exception
@@ -207,9 +210,10 @@ public final class MedalService {
         if (StorageFiles.notExists(path)) {
             return;
         }
-        Path backup = path.resolveSibling(path.getFileName() + ".corrupt");
+        /* con marca de tiempo y sin REPLACE_EXISTING: nunca se pisa una copia anterior */
+        Path backup = path.resolveSibling(path.getFileName() + ".corrupt-" + System.currentTimeMillis());
         try {
-            StorageFiles.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+            StorageFiles.copy(path, backup);
             ZianRCT.LOGGER.error("Copied unreadable medal persistence to {} before disabling medal grants.", backup);
         } catch (IOException backupException) {
             ZianRCT.LOGGER.error("Could not create corrupt medal persistence backup for {}.", path, backupException);

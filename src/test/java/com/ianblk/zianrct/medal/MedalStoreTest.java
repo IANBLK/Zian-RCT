@@ -45,6 +45,18 @@ class MedalStoreTest {
     }
 
     @Test
+    void missingPlayersListIsRejectedInsteadOfTreatedAsEmpty() throws IOException {
+        Path file = tempDir.resolve("noplayers.json");
+        String json = "{\"schemaVersion\":2}";
+        Files.writeString(file, json);
+        assertThrows(IOException.class, () -> MedalStore.open(file));
+        assertEquals(json, Files.readString(file));
+        Path empty = tempDir.resolve("empty.json");
+        Files.writeString(empty, "{\"schemaVersion\":2,\"players\":[]}");
+        assertEquals(0, MedalStore.open(empty).medals(UUID.randomUUID()).size());
+    }
+
+    @Test
     void persistenceSurvivesReopenAndDuplicateGrantDoesNotOverwrite() throws IOException {
         Path file = tempDir.resolve("world/data/zianrct-medals.json");
         UUID player = UUID.randomUUID();
