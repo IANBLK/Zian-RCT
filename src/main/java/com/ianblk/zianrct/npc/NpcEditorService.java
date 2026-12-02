@@ -40,7 +40,8 @@ public final class NpcEditorService {
     }
     private void custom(ServerPlayer player,com.ianblk.zianrct.creator.CustomTrainerSave payload){
         if(!allowed(player,"admin.npc.edit") || !allowed(player,"admin.trainer.create"))return;
-        UUID token=UUID.fromString(payload.nonce());
+        UUID token=nonce(payload.nonce());
+        if(token==null)return;
         var session=sessions.take(player.getUUID(),token,System.currentTimeMillis());
         if(session==null){
             var active=sessions.peek(player.getUUID());
@@ -94,6 +95,10 @@ public final class NpcEditorService {
         result.sort(Comparator.comparingDouble((IndependentTrainerMob n) -> n.distanceToSqr(player)).thenComparing(n -> n.getUUID().toString()));
         return result;
     }
+    /** Un nonce mal formado (cliente modificado) es una sesión inválida, no una excepción en el hilo de red. */
+    private static UUID nonce(String value) {
+        try { return UUID.fromString(value); } catch (RuntimeException invalid) { return null; }
+    }
     private IndependentTrainerMob lookup(ServerPlayer player, UUID id) {
         var entity = player.serverLevel().getEntity(id);
         if (!(entity instanceof IndependentTrainerMob npc) || !npc.isAlive() || npc.isRemoved())
@@ -111,7 +116,8 @@ public final class NpcEditorService {
     }
     public void action(ServerPlayer player, NpcEditorAction action) {
         if (!allowed(player,"admin.npc.edit")) return;
-        var session = sessions.take(player.getUUID(),UUID.fromString(action.nonce()),System.currentTimeMillis());
+        UUID token = nonce(action.nonce());
+        var session = token == null ? null : sessions.take(player.getUUID(),token,System.currentTimeMillis());
         if (session == null) {
             player.sendSystemMessage(com.ianblk.zianrct.Messages.format(Component.translatableWithFallback("zianrct.npc.session_expired","Sesión caducada o petición repetida. Abre /zianrct npc de nuevo.")));
             return;
