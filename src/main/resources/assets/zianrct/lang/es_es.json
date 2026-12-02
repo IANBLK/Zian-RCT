@@ -480,6 +480,6 @@
   "zianrct.legendary.shiny_species": "%s shiny",
   "zianrct.legendary.plain_species": "%s",
   "zianrct.alert.usage": "%s ha llegado al %s de su límite (%s de %s). Revísalo antes de que se llene.",
-  "zianrct.alert.reward_migration_failed": "Los premios de entrenadores están bloqueados: no se pudo migrar el registro a v3 (%s). El archivo original se conserva; revisa el log.",
+  "zianrct.alert.reward_start_failed": "Los premios de entrenadores están bloqueados y no se puede combatir contra entrenadores hasta resolverlo (%s). Los archivos originales se conservan; revisa el log.",
   "zianrct.reward.cmd.repeat_min": "El tiempo mínimo para un premio repetible es de %s minutos."
 }

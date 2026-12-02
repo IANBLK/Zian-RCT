@@ -39,6 +39,7 @@ public final class TrainerRewardService {
         }
     }
     public Component blocked(ServerPlayer player,String trainer){
+        if(startFailed)return Component.translatableWithFallback("zianrct.reward.journal_unavailable","El registro de premios no está disponible. Consulta al administrador.");
         if(!StandaloneRuntime.getInstance().isCurrent(trainer))return Component.translatableWithFallback("zianrct.reward.definition_mismatch","La definición no coincide con el equipo cargado. Consulta al administrador y recarga los entrenadores.");
         Component trialBlocked=com.ianblk.zianrct.legendary.LegendaryTrials.blocked(player,trainer);
         if(trialBlocked!=null)return trialBlocked;
@@ -74,6 +75,7 @@ public final class TrainerRewardService {
         String value=trainer.replace("rassvet_leader_","").replace("rassvet_master_","").replaceAll("_[0-9a-f]{4}$","").replace('_',' ');
         return value.isEmpty()?trainer:Character.toUpperCase(value.charAt(0))+value.substring(1);
     }
+    private volatile boolean startFailed;
     private volatile TrainerRewardConfig config;
     private RewardJournal journal;
     private AvecoinsWallet wallet;
@@ -83,26 +85,24 @@ public final class TrainerRewardService {
     public void start(MinecraftServer server) {
         com.ianblk.zianrct.legendary.LegendaryTrials.start(server);
         this.server = server;
-        config=null;journal=null;wallet=null;
+        config=null;journal=null;wallet=null;startFailed=false;
         try {
-            config = TrainerRewardConfig.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"));
-            Path ledger = server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json");
-            try{var migrated=RewardStorageMaintenance.migrateIfNeeded(ledger);
-                if(migrated!=null)ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=reward_journal_migrated_v3 players={} claims={} archive={}",migrated.players(),migrated.claims(),migrated.archive());}
-            catch(IOException|RuntimeException failure){
-                com.ianblk.zianrct.OpAlerts.raise("reward-migration",Component.translatableWithFallback("zianrct.alert.reward_migration_failed","Los premios de entrenadores están bloqueados: no se pudo migrar el registro a v3 (%s). El archivo original se conserva; revisa el log.",String.valueOf(failure.getMessage())));
-                throw failure;
-            }
-            com.ianblk.zianrct.OpAlerts.clear("reward-migration");
-            journal = RewardJournal.open(ledger);
+            var opened = RewardStartup.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"),
+                    server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
+            config = opened.config();
+            journal = opened.journal();
+            if (opened.migrated() != null)
+                ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=reward_journal_migrated_v3 players={} claims={} archive={}", opened.migrated().players(), opened.migrated().claims(), opened.migrated().archive());
+            com.ianblk.zianrct.OpAlerts.clear("reward-start");
             bindWallet();
             ZianRCT.LOGGER.info("Zian RCT trainer rewards ready: {} definitions, {}", config.definitions().size(), walletStatus);
         } catch (Exception error) {
-            journal = null;wallet=null;
+            journal = null;wallet=null;startFailed=true;
             ZianRCT.LOGGER.error("Trainer rewards disabled; invalid configuration/journal preserved", error);
+            com.ianblk.zianrct.OpAlerts.raise("reward-start",Component.translatableWithFallback("zianrct.alert.reward_start_failed","Los premios de entrenadores están bloqueados y no se puede combatir contra entrenadores hasta resolverlo (%s). Los archivos originales se conservan; revisa el log.",String.valueOf(error.getMessage())));
         }
     }
-    public void stop() { references=null; com.ianblk.zianrct.legendary.LegendaryTrials.stop();config = null; journal = null; wallet = null; server = null; lastClaim.clear(); }
+    public void stop() { references=null;startFailed=false; com.ianblk.zianrct.legendary.LegendaryTrials.stop();config = null; journal = null; wallet = null; server = null; lastClaim.clear(); }
     private void bindWallet() {
         wallet = null;
         try { wallet = AvecoinsWallet.bind(); walletStatus = "AVECOINS compatible"; }

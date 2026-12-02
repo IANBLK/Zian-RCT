@@ -480,6 +480,6 @@
   "zianrct.legendary.shiny_species": "Shiny %s",
   "zianrct.legendary.plain_species": "%s",
   "zianrct.alert.usage": "%s has reached %s of its limit (%s of %s). Check it before it fills up.",
-  "zianrct.alert.reward_migration_failed": "Trainer rewards are blocked: the journal could not be migrated to v3 (%s). The original file is kept; check the log.",
+  "zianrct.alert.reward_start_failed": "Trainer rewards are blocked and trainer battles are disabled until this is resolved (%s). The original files are kept; check the log.",
   "zianrct.reward.cmd.repeat_min": "The minimum time for a repeatable reward is %s minutes."
 }
