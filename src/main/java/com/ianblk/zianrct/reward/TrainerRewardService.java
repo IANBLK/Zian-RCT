@@ -163,7 +163,9 @@ public final class TrainerRewardService {
             throw new LocalizedException.State("zianrct.err.wait_battles_trainer","Espera a que terminen los combates contra este entrenador.");
         if(packs==null || packs.isBusy())throw new LocalizedException.State("zianrct.err.reload_running","Ya hay una recarga de entrenadores en curso.");
     }
+    public static final long MIN_REPEAT_MINUTES=10;
     public void policy(String trainer,RewardDefinition.Mode mode,long minutes) throws IOException {
+        if(mode==RewardDefinition.Mode.REPEAT && minutes<MIN_REPEAT_MINUTES)throw new LocalizedException.Argument("zianrct.reward.cmd.repeat_min","El tiempo mínimo para un premio repetible es de %s minutos.",MIN_REPEAT_MINUTES);
         trainer(trainer);noBattle(trainer);
         if(mode==RewardDefinition.Mode.REPEAT){packs.requireTrainerSource(server,trainer,true);packs.requireTrainerSource(server,trainer,false);}
         RewardDefinition previous=config.definition(trainer);
