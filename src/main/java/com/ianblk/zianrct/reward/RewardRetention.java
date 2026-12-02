@@ -18,6 +18,7 @@ public final class RewardRetention {
     int days=Integer.parseInt(settings.getProperty(StorageFiles.MOD+".history-days",settings.getProperty("history-days","90")));
     int inactive=Integer.parseInt(settings.getProperty(StorageFiles.MOD+".inactive-days",settings.getProperty("inactive-days","30")));
     if(days<7||days>3650||inactive<1||inactive>3650)throw new IOException("Invalid retention policy");
+    var retiredIds=new HashSet<UUID>();
     long now=System.currentTimeMillis(),old=now-days*86400000L,lastSeen=now-inactive*86400000L,eligible=0,pending=0;
     try(var session=FileChannel.open(world.resolve("session.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE)){
       var lock=session.tryLock();if(lock==null)throw new IOException("Stop Minecraft before cleanup");
@@ -39,6 +40,7 @@ public final class RewardRetention {
             receipts.add(new StorageFiles.RewardReceipt(claim.id(),claim.player(),claim.trainer(),claim.cycle(),claim.created(),claim.cooldownMinutes(),claim.battle()));ids.add(claim.id());removed.add(raw);
           }
           eligible+=receipts.size();if(!apply||receipts.isEmpty())continue;
+          retiredIds.addAll(ids);
           var kept=new JsonArray();for(var raw:model.getAsJsonArray("claims"))if(!ids.contains(UUID.fromString(raw.getAsJsonObject().get("id").getAsString())))kept.add(raw);
           model.add("claims",kept);
           var audit=new JsonObject();audit.addProperty("schema",1);audit.addProperty("scope",name);audit.add("retired",removed);
@@ -49,6 +51,8 @@ public final class RewardRetention {
           var verified=RewardJournal.open(path);
           for(var receipt:receipts){var minimal=verified.get(receipt.player(),receipt.id());if(minimal==null||!minimal.retired()||!minimal.complete())throw new IOException("Retired receipt verification failed");}
         }
+        Path references=world.resolve("data/zianrct-references.json");
+        if(apply&&!retiredIds.isEmpty()&&Files.exists(references))new HumanReferences(references,"RCT").remove(retiredIds);
         for(Path archive:StorageFiles.documents(world)){
           if(!archive.getFileName().toString().matches("reward-history\\.archive-[0-9a-f-]{36}\\.json\\.gz")||StorageFiles.modifiedMillis(archive)>=old)continue;
           var audit=readArchive(archive);if(!audit.keySet().equals(Set.of("schema","scope","retired"))||audit.get("schema").getAsInt()!=1)throw new IOException("Unknown reward archive format");
