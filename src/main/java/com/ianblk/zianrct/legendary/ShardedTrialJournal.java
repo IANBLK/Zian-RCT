@@ -16,8 +16,32 @@ final class ShardedTrialJournal extends TrialJournal {
     if(!model.keySet().equals(Set.of("schemaVersion","layout","directory","cacheLimit")) || !model.get("layout").getAsString().equals("per-player-v1"))throw new IOException("Invalid trial manifest");
     String name=model.get("directory").getAsString(),prefix=path.getFileName()+".players-";
     if(!name.startsWith(prefix) || !UUID.fromString(name.substring(prefix.length())).toString().equals(name.substring(prefix.length())))throw new IOException("Invalid trial directory");
-    directory=manifest.getParent().resolve(name);limit=model.get("cacheLimit").getAsBigDecimal().intValueExact();
-    if(limit<1 || limit>64 || !StorageFiles.isDirectory(directory) || StorageFiles.isSymbolicLink(directory))throw new IOException("Invalid trial cache/directory");
+    directory=manifest.getParent().resolve(name);int declared=model.get("cacheLimit").getAsBigDecimal().intValueExact();
+    if(declared<1 || declared>64 || !StorageFiles.isDirectory(directory) || StorageFiles.isSymbolicLink(directory))throw new IOException("Invalid trial cache/directory");
+    /* con decenas de jugadores en línea, 32 vaciaba la caché en cada consulta */
+    limit=Math.max(declared,MIN_CACHE);
+    indexTrainers();
+  }
+  static final int MIN_CACHE=256;
+  /** Una entrada por entrenador con progreso: evita leer todos los archivos en cada victoria contra un jefe. */
+  private final Map<String,Entry> byTrainer=new HashMap<>();
+  /** Si algún archivo de jugador no se pudo leer, el índice no es fiable: solo la edición de pruebas queda bloqueada. */
+  private boolean indexIncomplete;
+  private void indexTrainers()throws IOException {
+    try(var files=StorageFiles.list(directory)){
+      for(var file:files.filter(p->p.getFileName().toString().endsWith(".json")).toList()){
+        try{for(var entry:TrialJournal.open(file).all())byTrainer.putIfAbsent(entry.trainer(),entry);}
+        catch(IOException|RuntimeException error){
+          indexIncomplete=true;
+          /* el aviso (UsageAlerts.failed -> OpAlerts.raise) ya deja el error en el log */
+          com.ianblk.zianrct.UsageAlerts.failed("trial-index","El índice de pruebas legendarias (archivo "+file.getFileName()+" ilegible; no se pueden editar pruebas)",error);
+        }
+      }
+    }
+  }
+  @Override public synchronized Entry anyForTrainer(String trainer){
+    if(indexIncomplete)throw new IllegalStateException("Trial index incomplete: an unreadable player file; review the log");
+    return byTrainer.get(trainer);
   }
   private TrialJournal owner(UUID player){
     if(StorageFiles.exists(manifest.resolveSibling(manifest.getFileName()+".maintenance")))throw new IllegalStateException("Trial maintenance in progress");
@@ -45,7 +69,10 @@ final class ShardedTrialJournal extends TrialJournal {
     }catch(IOException error){throw new UncheckedIOException(error);}
     return List.copyOf(result);
   }
-  @Override public synchronized boolean unlock(UUID player,String trainer,String boss,String species,int level,int shinyDenominator,UUID battle)throws IOException{return owner(player).unlock(player,trainer,boss,species,level,shinyDenominator,battle);}
+  @Override public synchronized boolean unlock(UUID player,String trainer,String boss,String species,int level,int shinyDenominator,UUID battle)throws IOException{
+    var owner=owner(player);boolean created=owner.unlock(player,trainer,boss,species,level,shinyDenominator,battle);
+    if(created)byTrainer.putIfAbsent(trainer,owner.get(player,trainer));return created;
+  }
   @Override public synchronized Entry victory(UUID player,String trainer,UUID battle,Random random)throws IOException{return owner(player).victory(player,trainer,battle,random);}
   @Override public synchronized void phase(UUID player,String trainer,Phase next)throws IOException{owner(player).phase(player,trainer,next);}
 }

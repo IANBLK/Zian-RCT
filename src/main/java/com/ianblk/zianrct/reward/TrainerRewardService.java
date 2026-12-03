@@ -39,6 +39,7 @@ public final class TrainerRewardService {
         }
     }
     public Component blocked(ServerPlayer player,String trainer){
+        if(startFailed)return Component.translatableWithFallback("zianrct.reward.journal_unavailable","El registro de premios no está disponible. Consulta al administrador.");
         if(!StandaloneRuntime.getInstance().isCurrent(trainer))return Component.translatableWithFallback("zianrct.reward.definition_mismatch","La definición no coincide con el equipo cargado. Consulta al administrador y recarga los entrenadores.");
         Component trialBlocked=com.ianblk.zianrct.legendary.LegendaryTrials.blocked(player,trainer);
         if(trialBlocked!=null)return trialBlocked;
@@ -60,7 +61,7 @@ public final class TrainerRewardService {
             if(remaining==-2)return Component.translatableWithFallback("zianrct.reward.resolve_previous","Reclama o resuelve el premio anterior antes de repetir este desafío. /zianrct reward pending");
             if(remaining>0)return Component.translatableWithFallback("zianrct.reward.available_in","Este desafío vuelve a estar disponible en %s.",waitText(remaining));
             return null;
-        }catch(Exception error){return Component.translatableWithFallback("zianrct.reward.verify_failed","No se pudo verificar este desafío. Consulta al administrador.");}
+        }catch(Exception error){com.ianblk.zianrct.OpAlerts.warnLimited("reward-verify","Reward verification failed for "+trainer,error);return Component.translatableWithFallback("zianrct.reward.verify_failed","No se pudo verificar este desafío. Consulta al administrador.");}
     }
     private static Component waitText(long millis){
         return com.ianblk.zianrct.Messages.c(RewardMessages.waitFor(millis));
@@ -74,6 +75,7 @@ public final class TrainerRewardService {
         String value=trainer.replace("rassvet_leader_","").replace("rassvet_master_","").replaceAll("_[0-9a-f]{4}$","").replace('_',' ');
         return value.isEmpty()?trainer:Character.toUpperCase(value.charAt(0))+value.substring(1);
     }
+    private volatile boolean startFailed;
     private volatile TrainerRewardConfig config;
     private RewardJournal journal;
     private AvecoinsWallet wallet;
@@ -83,18 +85,24 @@ public final class TrainerRewardService {
     public void start(MinecraftServer server) {
         com.ianblk.zianrct.legendary.LegendaryTrials.start(server);
         this.server = server;
-        config=null;journal=null;wallet=null;
+        config=null;journal=null;wallet=null;startFailed=false;
         try {
-            config = TrainerRewardConfig.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"));
-            journal = RewardJournal.open(server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
+            var opened = RewardStartup.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"),
+                    server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
+            config = opened.config();
+            journal = opened.journal();
+            if (opened.migrated() != null)
+                ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=reward_journal_migrated_v3 players={} claims={} archive={}", opened.migrated().players(), opened.migrated().claims(), opened.migrated().archive());
+            com.ianblk.zianrct.OpAlerts.clear("reward-start");
             bindWallet();
             ZianRCT.LOGGER.info("Zian RCT trainer rewards ready: {} definitions, {}", config.definitions().size(), walletStatus);
         } catch (Exception error) {
-            journal = null;wallet=null;
+            journal = null;wallet=null;startFailed=true;
             ZianRCT.LOGGER.error("Trainer rewards disabled; invalid configuration/journal preserved", error);
+            com.ianblk.zianrct.OpAlerts.raise("reward-start",Component.translatableWithFallback("zianrct.alert.reward_start_failed","Los premios de entrenadores están bloqueados y no se puede combatir contra entrenadores hasta resolverlo (%s). Los archivos originales se conservan; revisa el log.",String.valueOf(error.getMessage())));
         }
     }
-    public void stop() { references=null; com.ianblk.zianrct.legendary.LegendaryTrials.stop();config = null; journal = null; wallet = null; server = null; lastClaim.clear(); }
+    public void stop() { references=null;startFailed=false; com.ianblk.zianrct.legendary.LegendaryTrials.stop();config = null; journal = null; wallet = null; server = null; lastClaim.clear(); }
     private void bindWallet() {
         wallet = null;
         try { wallet = AvecoinsWallet.bind(); walletStatus = "AVECOINS compatible"; }
@@ -155,7 +163,9 @@ public final class TrainerRewardService {
             throw new LocalizedException.State("zianrct.err.wait_battles_trainer","Espera a que terminen los combates contra este entrenador.");
         if(packs==null || packs.isBusy())throw new LocalizedException.State("zianrct.err.reload_running","Ya hay una recarga de entrenadores en curso.");
     }
+    public static final long MIN_REPEAT_MINUTES=10;
     public void policy(String trainer,RewardDefinition.Mode mode,long minutes) throws IOException {
+        if(mode==RewardDefinition.Mode.REPEAT && minutes<MIN_REPEAT_MINUTES)throw new LocalizedException.Argument("zianrct.reward.cmd.repeat_min","El tiempo mínimo para un premio repetible es de %s minutos.",MIN_REPEAT_MINUTES);
         trainer(trainer);noBattle(trainer);
         if(mode==RewardDefinition.Mode.REPEAT){packs.requireTrainerSource(server,trainer,true);packs.requireTrainerSource(server,trainer,false);}
         RewardDefinition previous=config.definition(trainer);
@@ -195,7 +205,7 @@ public final class TrainerRewardService {
         try {
             ItemStack stack = item(player, part.data());
             return stack.isEmpty() ? "Objeto no disponible" : stack.getCount() + " x " + stack.getHoverName().getString();
-        } catch (Exception error) { return "Objeto no disponible"; }
+        } catch (Exception error) { com.ianblk.zianrct.OpAlerts.warnLimited("reward-describe","Reward item could not be described",error); return "Objeto no disponible"; }
     }
     public void claim(ServerPlayer player, UUID id) throws IOException {
         ready();
@@ -220,7 +230,7 @@ public final class TrainerRewardService {
                     ItemStack item = item(player, part.data());
                     return item.isEmpty() || item.getCount() > item.getMaxStackSize()
                             ? "configured_item_unavailable" : !fits(player, item) ? "inventory_full" : null;
-                } catch (Exception error) { return "configured_item_invalid"; }
+                } catch (Exception error) { com.ianblk.zianrct.OpAlerts.warnLimited("reward-item","Configured reward item is invalid: "+part.data(),error); return "configured_item_invalid"; }
             }
             public RewardDelivery.Result apply(RewardClaim.Part part) throws Exception {
                 if (part.kind() == RewardClaim.Kind.COINS) return wallet.credit(player.getUUID(), part.data(), part.amount());

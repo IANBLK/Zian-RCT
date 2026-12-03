@@ -17,7 +17,14 @@ public final class ProgressLedger {
     private Set<UUID> battles;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private ProgressLedger(Path path,Set<String> defeated,Map<String,Integer> losses,Set<UUID> battles,boolean leagueActive){
-        this.path=path;this.defeated=Set.copyOf(defeated);this.losses=Map.copyOf(losses);this.battles=Set.copyOf(battles);this.leagueActive=leagueActive;
+        this.path=path;this.defeated=Set.copyOf(defeated);this.losses=Map.copyOf(losses);this.battles=recent(battles);this.leagueActive=leagueActive;
+    }
+    /** Solo se recuerdan los últimos combates: un duplicado real llega segundos después, no cientos de combates más tarde. */
+    static final int MAX_BATTLES=256;
+    private static Set<UUID> recent(Set<UUID> all){
+        var kept=new LinkedHashSet<UUID>();int skip=Math.max(0,all.size()-MAX_BATTLES);
+        for(UUID id:all){if(skip>0){skip--;continue;}kept.add(id);}
+        return Collections.unmodifiableSet(kept);
     }
     public static ProgressLedger open(Path path,Set<String> imported) throws IOException {
         return open(path,imported,!imported.isEmpty());
@@ -55,9 +62,9 @@ public final class ProgressLedger {
         Objects.requireNonNull(battle);Objects.requireNonNull(trainer);
         if(battles.contains(battle))return false;
         Set<String> next=new LinkedHashSet<>(defeated);Map<String,Integer> nextLosses=new LinkedHashMap<>(losses);Set<UUID> seen=new LinkedHashSet<>(battles);
-        seen.add(battle);var nextWins=new LinkedHashMap<>(wins);
+        seen.add(battle);seen=new LinkedHashSet<>(recent(seen));var nextWins=new LinkedHashMap<>(wins);
         if(victory){next.add(trainer);nextWins.merge(trainer,1,Math::addExact);}else nextLosses.merge(trainer,1,Math::addExact);
-        write(next,nextLosses,seen,leagueActive||league,nextWins);wins=Map.copyOf(nextWins);leagueActive|=league;defeated=Set.copyOf(next);losses=Map.copyOf(nextLosses);battles=Set.copyOf(seen);return true;
+        write(next,nextLosses,seen,leagueActive||league,nextWins);wins=Map.copyOf(nextWins);leagueActive|=league;defeated=Set.copyOf(next);losses=Map.copyOf(nextLosses);battles=Collections.unmodifiableSet(seen);return true;
     }
     public void replaceChain(Set<String> chain,Set<String> desired) throws IOException {
         var next=new LinkedHashSet<>(defeated);next.removeAll(chain);next.addAll(desired);

@@ -10,10 +10,12 @@ import java.util.*;
 public final class HumanReferences {
  public record Entry(UUID id,UUID owner,String reference,String ownerName){}
  private record State(int schema,long sequence,Map<String,Entry> entries){}
+ static final long MAX_BYTES=8L*1024*1024;
  private final Path path;private final String family;private State state;
  public HumanReferences(Path path,String family)throws IOException{
   if(!family.matches("[A-Z]{2,16}"))throw new IllegalArgumentException("Familia inválida");
   this.path=path;this.family=family;
+  if(Files.exists(path)&&Files.size(path)>MAX_BYTES)throw new IOException("Índice de referencias demasiado grande; archivo conservado");
   state=Files.exists(path)?new Gson().fromJson(Files.readString(path,StandardCharsets.UTF_8),State.class):new State(1,0,Map.of());
   if(state==null||state.schema()!=1||state.sequence()<0||state.entries()==null)throw new IOException("Índice de referencias inválido; archivo conservado");
   var seen=new HashSet<String>();for(var row:state.entries().entrySet()){var e=row.getValue();if(e==null||e.id()==null||e.owner()==null||e.reference()==null||!row.getKey().equals(e.id().toString())||!e.reference().matches("[A-Z]{2,16}-[A-Z0-9_]{1,24}-[0-9]{4,20}")||!e.reference().startsWith(family+"-")||Long.parseLong(e.reference().substring(e.reference().lastIndexOf('-')+1))>state.sequence()||!seen.add(e.reference()))throw new IOException("Referencia duplicada o inválida");}
@@ -25,6 +27,13 @@ public final class HumanReferences {
   long sequence=Math.addExact(state.sequence(),1);String ref=family+"-"+name+"-"+String.format(Locale.ROOT,"%04d",sequence);
   var entries=new LinkedHashMap<>(state.entries());entries.put(id.toString(),new Entry(id,owner,ref,name));var next=new State(1,sequence,Map.copyOf(entries));
   try{save(next);}catch(IOException error){throw new IllegalStateException("No se pudo guardar la referencia; el registro original se conserva",error);}state=next;return ref;
+ }
+ /** Poda offline: quita las referencias de premios ya retirados; la secuencia se conserva para no reutilizar números. */
+ public synchronized int remove(Set<UUID> ids)throws IOException{
+  var entries=new LinkedHashMap<>(state.entries());int before=entries.size();
+  ids.forEach(id->entries.remove(id.toString()));
+  if(entries.size()==before)return 0;
+  var next=new State(1,state.sequence(),Map.copyOf(entries));save(next);state=next;return before-entries.size();
  }
  public synchronized UUID resolve(String value,UUID owner){
   try{return UUID.fromString(value);}catch(IllegalArgumentException ignored){}

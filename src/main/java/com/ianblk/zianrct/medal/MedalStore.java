@@ -52,7 +52,11 @@ public final class MedalStore {
             }
 
             LinkedHashMap<UUID, MedalLedger.PlayerSnapshot> snapshot = new LinkedHashMap<>();
-            List<PlayerModel> players = model.players() == null ? List.of() : model.players();
+            /* un archivo sin "players" está dañado o truncado: tomarlo como vacío borraría todas las medallas al guardar */
+            if (model.players() == null) {
+                throw new IOException("El archivo de medallas no tiene la lista de jugadores: " + file);
+            }
+            List<PlayerModel> players = model.players();
             for (PlayerModel player : players) {
                 if (player == null || player.uuid() == null || player.uuid().isBlank()) {
                     throw new IOException("Entrada de jugador inválida en " + file);

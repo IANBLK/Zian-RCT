@@ -478,5 +478,12 @@
   "zianrct.npc.rewards_unavailable_log": "Recompensas no disponibles; revisa el log.",
   "zianrct.npc.rewards_unavailable": "Recompensas no disponibles.",
   "zianrct.legendary.shiny_species": "%s shiny",
-  "zianrct.legendary.plain_species": "%s"
+  "zianrct.legendary.plain_species": "%s",
+  "zianrct.alert.usage": "%s ha llegado al %s de su límite (%s de %s). Revísalo antes de que se llene.",
+  "zianrct.alert.reward_start_failed": "Los premios de entrenadores están bloqueados y no se puede combatir contra entrenadores hasta resolverlo (%s). Los archivos originales se conservan; revisa el log.",
+  "zianrct.reward.cmd.repeat_min": "El tiempo mínimo para un premio repetible es de %s minutos.",
+  "zianrct.alert.legendary_disabled": "El registro de pruebas legendarias se ha desactivado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.",
+  "zianrct.alert.legendary_start_failed": "El registro de pruebas legendarias no se pudo abrir (%s). Las pruebas quedan bloqueadas; el archivo original se conserva.",
+  "zianrct.alert.medal_disabled": "Las medallas están desactivadas: no se pudo abrir el archivo de medallas (%s). El archivo original se conserva; revisa el log.",
+  "zianrct.alert.journal_blocked": "%s se ha bloqueado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo."
 }

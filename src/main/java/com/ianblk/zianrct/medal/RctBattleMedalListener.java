@@ -109,10 +109,15 @@ public final class RctBattleMedalListener {
                 try {
                     if(state.getBattle()==null || !com.ianblk.zianrct.standalone.StandaloneRuntime.getInstance().getData(winner).ledger().record(state.getBattle().getBattleId(),trainerId,true,chain.stream().anyMatch(e->e.trainer().equals(trainerId))))return;
                 } catch(Exception error) { ZianRCT.LOGGER.error("Victory progress not saved; awards blocked",error); return; }
-                    medalService.medalForTrainer(trainerId).ifPresent(medal ->
-                            medalService.grantIfAbsent(winner, medal.id(), MedalOrigin.BATTLE)
-                    );
-                    rewardService.won(winner, trainerId,state.getBattle()==null?null:state.getBattle().getBattleId());
+                    /* un fallo en la medalla no debe impedir el premio, ni al revés, ni cortar a los demás entrenadores */
+                    try {
+                        medalService.medalForTrainer(trainerId).ifPresent(medal ->
+                                medalService.grantIfAbsent(winner, medal.id(), MedalOrigin.BATTLE)
+                        );
+                    } catch (RuntimeException error) { ZianRCT.LOGGER.error("Medal grant failed for {} / {}", winner.getUUID(), trainerId, error); }
+                    try {
+                        rewardService.won(winner, trainerId,state.getBattle()==null?null:state.getBattle().getBattleId());
+                    } catch (RuntimeException error) { ZianRCT.LOGGER.error("Trainer reward failed for {} / {}", winner.getUUID(), trainerId, error); }
             });
             if (server.isSameThread()) {
                 grant.run();

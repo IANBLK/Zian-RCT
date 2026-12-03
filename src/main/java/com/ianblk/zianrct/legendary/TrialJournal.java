@@ -46,6 +46,8 @@ public class TrialJournal {
     public synchronized Entry get(UUID player,String trainer){requireHealthy();return entries.get(key(player,trainer));}
     public synchronized List<Entry> forPlayer(UUID player){requireHealthy();return List.copyOf(byPlayer.getOrDefault(player,List.of()));}
     public synchronized List<Entry> all(){requireHealthy();return List.copyOf(entries.values());}
+    /** Cualquier entrada de ese entrenador (todas comparten jefe, especie, nivel y shiny), sin recorrer el resto. */
+    public synchronized Entry anyForTrainer(String trainer){requireHealthy();return entries.values().stream().filter(e->e.trainer().equals(trainer)).findFirst().orElse(null);}
     public synchronized boolean unlock(UUID player,String trainer,String boss,String species,int level,int shinyDenominator,UUID battle) throws IOException {
         requireHealthy();if(get(player,trainer)!=null)return false;
         put(new Entry(player,trainer,boss,species,level,shinyDenominator,battle,null,null,List.of(),false,Phase.UNLOCKED));return true;
@@ -73,6 +75,6 @@ public class TrialJournal {
         StorageFiles.createDirectories(path.getParent());Path temporary=StorageFiles.createTempFile(path.getParent(),"zianrct-trial-",".tmp");
         try{StorageFiles.write(temporary,bytes);try(var channel=StorageFiles.channel(temporary,StandardOpenOption.WRITE)){channel.force(true);}
             StorageFiles.move(temporary,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);if(!System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("windows"))try(var directory=StorageFiles.channel(path.toAbsolutePath().getParent(),StandardOpenOption.READ)){directory.force(true);}entries.clear();entries.putAll(next);reindex();
-        }catch(IOException error){healthy=false;throw error;}finally{StorageFiles.deleteIfExists(temporary);}
+        }catch(IOException error){healthy=false;com.ianblk.zianrct.UsageAlerts.failed("trial-write","El registro de pruebas legendarias",error);throw error;}finally{StorageFiles.deleteIfExists(temporary);}
     }
 }

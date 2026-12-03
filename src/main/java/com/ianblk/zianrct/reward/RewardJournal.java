@@ -95,7 +95,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim latest(UUID player, String trainer) {
     var active=latest.get(key(player,trainer));
-    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){block(error);throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized long remaining(
@@ -171,7 +171,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim get(UUID id) {
     var active=claims.get(id);if(active!=null)return active;
-    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){block(error);throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized List<RewardClaim> forPlayer(UUID player) {
@@ -253,10 +253,16 @@ public class RewardJournal {
       claims.clear();
       claims.putAll(candidate);
       reindex();
+      com.ianblk.zianrct.UsageAlerts.check("reward:" + path.getFileName(), "El registro de premios " + path.getFileName(), candidate.size(), 20000);
     } catch (IOException error) {
-      healthy = false;
+      block(error);
       throw error;
     }
+  }
+
+  private void block(IOException error) {
+    healthy = false;
+    com.ianblk.zianrct.UsageAlerts.failed("reward-write", "El registro de premios", error);
   }
 
   private record Model(int schemaVersion, List<RewardClaim> claims) {}

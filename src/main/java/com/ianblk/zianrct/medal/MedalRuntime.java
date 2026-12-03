@@ -31,6 +31,8 @@ public final class MedalRuntime {
 
     private void onServerStarted(ServerStartedEvent event) {
         com.ianblk.zianrct.permission.YouerPermissionBridge.register();
+        com.ianblk.zianrct.OpAlerts.bind(event.getServer());
+        com.ianblk.zianrct.UsageAlerts.reset();
         medalService.start(event.getServer());
         rewardService.start(event.getServer());
         battleListener.registerIfAvailable();
@@ -40,10 +42,12 @@ public final class MedalRuntime {
         battleListener.resetRegistration();
         medalService.stop();
         rewardService.stop();
+        com.ianblk.zianrct.OpAlerts.unbind();
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            com.ianblk.zianrct.OpAlerts.onJoin(player);
             medalService.reconcile(player);
             rewardService.notifyPending(player);
             com.ianblk.zianrct.legendary.LegendaryTrials.notifyPending(player);
