@@ -1,0 +1,3 @@
+# Instantanea heuristica de ids de registro (regenerar con: registry snapshot)
+independent_trainer
+trainer
