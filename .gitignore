@@ -25,3 +25,4 @@ gradle-app.setting
 # Jars de publicación: salen de CI o de build/libs, no de git
 artifacts/*.jar
 artifacts/*.jar.sha256
+.zian/logs/
