@@ -230,6 +230,9 @@ public final class NpcEditorService {
             com.ianblk.zianrct.ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=npc_manager admin={} npc={} trainer={} operation={} result=APPLIED",
                     player.getUUID(),npc==null?"template":npc.getUUID(),selected,operation);
         } catch(Exception error) {
+            String reason=error.getMessage()==null?error.getClass().getSimpleName():error.getMessage();
+            com.ianblk.zianrct.ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=npc_manager admin={} trainer={} operation={} result=REJECTED reason={}",
+                    player.getUUID(),selected,operation,reason.length()>200?reason.substring(0,200):reason);
             notice=error.getMessage()==null?note("zianrct.npc.apply_failed","No se pudo aplicar el cambio."):com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.Messages.of(error));
             if(mode==NpcEditorState.Mode.EDIT && npc==null){mode=NpcEditorState.Mode.LIST;selected="";}
         }
