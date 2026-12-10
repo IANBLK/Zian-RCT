@@ -66,11 +66,6 @@ public final class ZianRCT {
     private void onServerAboutToStart(ServerAboutToStartEvent event) {
         try{com.ianblk.zianrct.creator.CustomTrainerStore.boot(FMLPaths.CONFIGDIR.get());}
         catch(IOException|RuntimeException error){com.ianblk.zianrct.creator.CustomTrainerStore.clear();LOGGER.error("Custom trainer definitions unavailable; source file preserved",error);}
-        try { com.ianblk.zianrct.rct.RctTrainerOptions.boot(FMLPaths.CONFIGDIR.get()); }
-        catch (IOException | RuntimeException error) {
-            com.ianblk.zianrct.rct.RctTrainerOptions.clear();
-            LOGGER.error("Could not load trainer rematch/format options; source files preserved",error);
-        }
         Path configPath = FMLPaths.CONFIGDIR.get().resolve(ZianRctConfigLoader.FILE_NAME);
         try {
             ZianRctConfig loaded = ZianRctConfigLoader.loadOrCreate(configPath);
@@ -97,5 +92,12 @@ public final class ZianRCT {
                     exception
             );
         }
+        /* Después de cargar zianrct.json: la siembra de premios de la Liga necesita la cadena del perfil activo. */
+        try { com.ianblk.zianrct.rct.RctTrainerOptions.boot(FMLPaths.CONFIGDIR.get()); }
+        catch (IOException | RuntimeException error) {
+            com.ianblk.zianrct.rct.RctTrainerOptions.clear();
+            LOGGER.error("Could not load trainer rematch/format options; source files preserved",error);
+        }
+        com.ianblk.zianrct.rct.RctTrainerOptions.warnings.forEach(LOGGER::warn);
     }
 }

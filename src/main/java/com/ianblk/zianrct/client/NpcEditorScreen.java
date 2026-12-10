@@ -31,7 +31,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
             button(left,0,usable/2-3,t("zianrct.npc.create","Crear NPC"),()->send("create","",""));
             button(left+usable/2+3,0,usable/2-3,t("zianrct.npc.refresh_list","Actualizar lista"),()->send("list","",""));
             tip(button(left,24,usable,t("zianrct.npc.league","Liga Rassvet"),()->send("league","","")),
-                    t("zianrct.npc.league_tip","Ajusta los premios de los 10 líderes de la Liga Rassvet sin necesitar un NPC cargado.\nEjemplo: cambia lo que paga Líder Novato."));
+                    t("zianrct.npc.league_tip","Ajusta los premios de los entrenadores de la Liga Rassvet sin necesitar un NPC cargado.\nEjemplo: cambia lo que paga Líder Novato."));
             label(t("zianrct.npc.loaded_hint","NPC cargados en tu dimensión · más cercanos primero"),50,0xB8B8B8);
             row=68;
             for(var npc:state.npcs()){
@@ -61,7 +61,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
                 contentHeight=row+4;
             }else{
                 tip(button(left,0,usable,t("zianrct.npc.back_to_league","Volver a la Liga"),()->send("league","","")),
-                        t("zianrct.npc.back_league_tip","Vuelve a la lista de los 10 entrenadores de la Liga."));
+                        t("zianrct.npc.back_league_tip","Vuelve a la lista de los entrenadores de la Liga Rassvet."));
                 var view=state.league().isEmpty()?null:state.league().get(0);
                 label(t("zianrct.npc.league_prizes_of","Premios de: %s",view==null?display(state.trainer()):leagueName(view)),26,0xF7E2AC);
                 if(view!=null)label(leagueSummary(view),38,view.example()?0xF7E2AC:0xB8B8B8);

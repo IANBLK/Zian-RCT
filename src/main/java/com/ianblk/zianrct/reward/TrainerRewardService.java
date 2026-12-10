@@ -92,6 +92,7 @@ public final class TrainerRewardService {
                     server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"),LeagueRewardDefaults.activeChain());
             config = opened.config();
             if(config.migrationNote()!=null)ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=reward_config_migrated detail={}",config.migrationNote());
+            if(config.deferredNote()!=null)ZianRCT.LOGGER.warn(config.deferredNote());
             config.onWarn((message, error) -> ZianRCT.LOGGER.warn(message, error));
             journal = opened.journal();
             if (opened.migrated() != null)
@@ -309,13 +310,14 @@ public final class TrainerRewardService {
     /** Quién hace los cambios siguientes (para el registro); null = consola. Todo ocurre en el hilo del servidor. */
     public void actor(ServerPlayer player){actor=player==null?TrainerRewardConfig.Actor.CONSOLE:new TrainerRewardConfig.Actor(player.getUUID(),player.getGameProfile().getName());}
     /** Deshace el último cambio de zianrct-rewards.json y vuelve a aplicar la configuración de RCT. */
-    public void undo() throws IOException {
+    public boolean undo() throws IOException {
         ready();
         if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream().anyMatch(n->n.isInBattle()))
             throw new LocalizedException.State("zianrct.err.wait_battles_any","Espera a que terminen los combates en curso.");
         if(packs==null || packs.isBusy())throw new LocalizedException.State("zianrct.err.reload_running","Ya hay una recarga de entrenadores en curso.");
+        for(String id:config.undoNewRepeats()){packs.requireTrainerSource(server,id,true);packs.requireTrainerSource(server,id,false);}
         if(!config.undo(actor))throw new LocalizedException.State("zianrct.err.nothing_to_undo","No hay ningún cambio de premios que deshacer.");
-        com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());packs.regenerate(server,"reward change undone");
+        com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());return packs.regenerate(server,"reward change undone");
     }
     public void reload() throws IOException { ready();if(packs.isBusy())throw new IOException("Recarga en curso");
         if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream().anyMatch(n->n.isInBattle()))throw new IOException("Espera a que terminen los combates");

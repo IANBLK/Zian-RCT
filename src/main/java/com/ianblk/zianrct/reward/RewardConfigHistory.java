@@ -60,12 +60,13 @@ final class RewardConfigHistory {
     }
 
     /** Restaura la copia más reciente de forma atómica y la consume (no se puede rehacer). */
-    boolean undoLast() throws IOException {
+    boolean undoLast(java.util.function.BiConsumer<String, Throwable> warn) throws IOException {
         List<Path> all = backups();
         if (all.isEmpty()) return false;
         Path last = all.getLast();
         atomicWrite(file, StorageFiles.readAllBytes(last), true);
-        StorageFiles.delete(last);
+        try { StorageFiles.delete(last); }
+        catch (IOException | RuntimeException error) { warn.accept("Se restauró la copia pero no se pudo borrar " + last.getFileName(), error); }
         return true;
     }
 

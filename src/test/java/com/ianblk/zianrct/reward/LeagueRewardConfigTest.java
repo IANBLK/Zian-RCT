@@ -34,6 +34,18 @@ class LeagueRewardConfigTest {
         assertTrue(Files.readString(path).contains("\"schemaVersion\": 3"));
         assertEquals(0, TrainerRewardConfig.open(path, CHAIN).definitions().size() - 10);
     }
+    @Test void emptyChainDoesNotBumpV2ToV3AndSeedsOnTheNextBoot() throws Exception {
+        Path path = temp.resolve("zianrct-rewards.json");
+        Files.writeString(path, V2);
+        var config = TrainerRewardConfig.open(path, List.of());
+        assertNotNull(config.deferredNote()); assertNull(config.migrationNote());
+        assertEquals(V2, Files.readString(path)); assertEquals(2, config.definitions().size());
+        assertEquals(0, backups());
+        var next = TrainerRewardConfig.open(path, CHAIN);
+        assertNotNull(next.migrationNote()); assertTrue(Files.readString(path).contains("\"schemaVersion\": 3"));
+        assertNull(TrainerRewardConfig.open(temp.resolve("none.json"), List.of()).migrationNote());
+        assertFalse(Files.exists(temp.resolve("none.json")));
+    }
     @Test void v2MigrationSeedsOnlyMissingIdsAndKeepsExistingEntries() throws Exception {
         Path path = temp.resolve("zianrct-rewards.json");
         Files.writeString(path, V2);
@@ -67,13 +79,13 @@ class LeagueRewardConfigTest {
         assertNull(reopened.definition("rassvet_leader_ferrum")); assertEquals(9, reopened.definitions().size());
     }
     @Test void onlyTheTenLatestBackupsAreKept() throws Exception {
-        var config = TrainerRewardConfig.open(temp.resolve("zianrct-rewards.json"), List.of());
+        var config = TrainerRewardConfig.open(temp.resolve("zianrct-rewards.json"));
         for (int i = 1; i <= 13; i++) config.set("t" + i, coins(i));
         assertEquals(10, backups());
     }
     @Test void undoRestoresThePreviousContentConsumesTheCopyAndLogsTheChange() throws Exception {
         Path path = temp.resolve("zianrct-rewards.json");
-        var config = TrainerRewardConfig.open(path, List.of());
+        var config = TrainerRewardConfig.open(path);
         var actor = new TrainerRewardConfig.Actor(UUID.randomUUID(), "Ian");
         config.set("a", coins(1), actor, "coins 1");
         String before = Files.readString(path);
@@ -86,11 +98,11 @@ class LeagueRewardConfigTest {
         var log = Files.readAllLines(temp.resolve("zianrct/config-changes.jsonl"));
         assertTrue(log.get(0).contains(actor.id().toString()) && log.get(0).contains("\"module\":\"rewards\"") && log.get(0).contains("a coins 1"));
         assertTrue(log.get(log.size() - 1).contains("undo"));
-        assertFalse(TrainerRewardConfig.open(temp.resolve("empty.json"), List.of()).undo(actor));
+        assertFalse(TrainerRewardConfig.open(temp.resolve("empty.json")).undo(actor));
     }
     @Test void aCorruptCurrentFileBlocksTheWriteAndKeepsItsContent() throws Exception {
         Path path = temp.resolve("zianrct-rewards.json");
-        var config = TrainerRewardConfig.open(path, List.of());
+        var config = TrainerRewardConfig.open(path);
         Files.writeString(path, "{corrupto");
         long copies = backups();
         assertThrows(IllegalStateException.class, () -> config.set("a", coins(1)));

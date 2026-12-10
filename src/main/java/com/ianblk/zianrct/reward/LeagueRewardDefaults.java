@@ -21,6 +21,11 @@ public final class LeagueRewardDefaults {
                     .filter(id -> id != null && id.length() <= 128 && id.matches("[a-z0-9_.-]+")).toList();
         } catch (RuntimeException notLoaded) { return List.of(); }
     }
+    /** True si AveCoins está y gestiona la moneda de los ejemplos (para avisar al OP; no cambia la siembra). */
+    public static boolean currencyAvailable() {
+        try { return AvecoinsWallet.bind().currency(CURRENCY); }
+        catch (RuntimeException | LinkageError unavailable) { return false; }
+    }
     /** Premio de ejemplo de un ID de la cadena, o null si no pertenece a ella. */
     public static RewardDefinition example(List<String> chain, String id) {
         int index = chain.indexOf(id);

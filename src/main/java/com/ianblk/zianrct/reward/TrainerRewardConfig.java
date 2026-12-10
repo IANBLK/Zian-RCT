@@ -18,10 +18,13 @@ public final class TrainerRewardConfig {
     private Model model;
     private TrainerRewardConfig(Path path, Model model, List<String> chain) { this.path = path; this.model = model; this.chain = List.copyOf(chain); this.history = new RewardConfigHistory(path, RewardConfigHistory.KEEP, java.time.Clock.systemUTC()); }
     /** Sin cadena de la liga: no siembra premios de ejemplo (pruebas y usos sin liga). */
-    public static TrainerRewardConfig open(Path path) throws IOException { return open(path, List.of()); }
+    public static TrainerRewardConfig open(Path path) throws IOException { return open(path, List.of(), false); }
     /** Abre (o crea) el archivo; si es v1/v2 o nuevo, siembra los ejemplos de la cadena que falten y escribe v3. */
     public static TrainerRewardConfig open(Path path, List<String> chain) throws IOException {
-        var config = new TrainerRewardConfig(path, new Model(CURRENT_VERSION, true, Map.of()), chain);
+        return open(path, chain, chain.isEmpty());
+    }
+    private static TrainerRewardConfig open(Path path, List<String> chain, boolean deferSeeding) throws IOException {
+        var config = new TrainerRewardConfig(path, new Model(CURRENT_VERSION, true, Map.of()), chain); config.deferSeeding = deferSeeding;
         config.load();
         return config;
     }
@@ -29,10 +32,14 @@ public final class TrainerRewardConfig {
     public synchronized String migrationNote() { return migrationNote; }
     private static final int CURRENT_VERSION = 3;
     private final List<String> chain;
-    private String migrationNote;
+    private String migrationNote, deferredNote;
+    private boolean deferSeeding;
+    /** Aviso (WARN) si no se sembró por tener la cadena vacía; null si no. */
+    public synchronized String deferredNote() { return deferredNote; }
     private void load() throws IOException {
-        migrationNote = null;
+        migrationNote = null; deferredNote = null;
         if (!StorageFiles.exists(path)) {
+            if (deferSeeding) { deferredNote = "Cadena de la Liga vacía (configuración no cargada): no se crea zianrct-rewards.json ni se siembran ejemplos; se reintentará en el siguiente arranque"; return; }
             Model initial = seeded(new Model(CURRENT_VERSION, true, Map.of()));
             RewardFiles.write(path, initial);
             model = initial;
@@ -40,7 +47,8 @@ public final class TrainerRewardConfig {
             return;
         }
         Model loaded = parse(RewardFiles.read(path, 1048576));
-        if (loaded.schemaVersion() < CURRENT_VERSION) {
+        if (loaded.schemaVersion() < CURRENT_VERSION && deferSeeding) deferredNote = "Cadena de la Liga vacía (configuración no cargada): zianrct-rewards.json sigue en v" + loaded.schemaVersion() + "; la migración con ejemplos se reintentará en el siguiente arranque";
+        else if (loaded.schemaVersion() < CURRENT_VERSION) {
             Model migrated = seeded(new Model(CURRENT_VERSION, loaded.enabled(), loaded.trainers()));
             Path backup = path.resolveSibling(path.getFileName() + ".v" + loaded.schemaVersion() + ".bak");
             if (StorageFiles.exists(backup)) backup = path.resolveSibling(path.getFileName() + ".v" + loaded.schemaVersion() + "-" + System.currentTimeMillis() + ".bak");
@@ -123,12 +131,23 @@ public final class TrainerRewardConfig {
         }
         Path backup = history.backup();
         try { RewardFiles.write(path, candidate); }
-        catch (IOException | RuntimeException error) { try { history.discard(backup); } catch (IOException ignored) {} throw error; }
+        catch (IOException | RuntimeException error) { try { history.discard(backup); } catch (IOException discardError) { warn.accept("No se pudo descartar la copia de una escritura fallida", discardError); } throw error; }
         record(actor, summary);
     }
     private void record(Actor actor, String summary) {
         try { history.record(actor.id(), actor.name(), "rewards", summary); }
         catch (IOException | RuntimeException error) { warn.accept("No se pudo anotar el cambio de recompensas en el registro", error); }
+    }
+    /** IDs que quedarían en REPEAT al deshacer y hoy no lo están (para validar su origen antes de escribir). */
+    public synchronized Set<String> undoNewRepeats() throws IOException {
+        byte[] previous = history.latest();
+        if (previous == null) return Set.of();
+        Model restored;
+        try { restored = parse(com.google.gson.JsonParser.parseString(new String(previous, java.nio.charset.StandardCharsets.UTF_8))); }
+        catch (RuntimeException error) { throw new IOException("La copia más reciente no es válida; no se restauró nada", error); }
+        Set<String> ids = new java.util.LinkedHashSet<>();
+        restored.trainers().forEach((id, d) -> { var now = model.trainers().get(id); if (d.mode() == RewardDefinition.Mode.REPEAT && (now == null || now.mode() != RewardDefinition.Mode.REPEAT)) ids.add(id); });
+        return ids;
     }
     /** Deshacer el último cambio: restaura la copia más reciente y la consume. False si no hay copia. */
     public synchronized boolean undo(Actor actor) throws IOException {
@@ -137,7 +156,7 @@ public final class TrainerRewardConfig {
         Model restored;
         try { restored = parse(com.google.gson.JsonParser.parseString(new String(previous, java.nio.charset.StandardCharsets.UTF_8))); }
         catch (RuntimeException error) { throw new IOException("La copia más reciente no es válida; no se restauró nada", error); }
-        history.undoLast();
+        history.undoLast(warn);
         model = restored;
         record(actor, "- undo");
         return true;

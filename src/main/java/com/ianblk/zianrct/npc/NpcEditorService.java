@@ -218,8 +218,8 @@ public final class NpcEditorService {
                 case "undo_reward" -> {
                     require(player,"admin.rewards.configure");leagueOrEditable(mode,selected,npc);
                     if(session.confirmation().equals("undo")){
-                        rewards.actor(player);rewards.undo();
-                        notice=note("zianrct.npc.undo_done","Último cambio de premios deshecho.");
+                        rewards.actor(player);
+                        notice=rewards.undo()?note("zianrct.npc.undo_done","Último cambio de premios deshecho."):note("zianrct.npc.undo_regen_failed","Cambio deshecho en el archivo, pero RCT no pudo recargar los entrenadores: revisa el registro del servidor y usa la recarga.");
                     }else{confirmation="undo";operation="undo_reward_prompt";}
                 }
                 case "add_item","clear_items","money","remove_reward","policy" -> {
@@ -246,7 +246,7 @@ public final class NpcEditorService {
                     player.getUUID(),selected,operation,reason.length()>200?reason.substring(0,200):reason);
             notice=error.getMessage()==null?note("zianrct.npc.apply_failed","No se pudo aplicar el cambio."):com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.Messages.of(error));
             if(mode==NpcEditorState.Mode.EDIT && npc==null){mode=NpcEditorState.Mode.LIST;selected="";}
-        }
+        } finally { if(rewards!=null)rewards.actor(null); }
         send(player,npc,selected,mode,query,page,confirmation,notice);
     }
     private void require(ServerPlayer player,String permission){
@@ -328,8 +328,9 @@ public final class NpcEditorService {
         List<NpcEditorState.LeagueView> league=new ArrayList<>();
         if(leagueList || rewardView && mode==NpcEditorState.Mode.LEAGUE){
             var chain=LeagueRewardDefaults.activeChain();Map<String,RewardDefinition> prizes=Map.of();
-            try{prizes=rewards.definitions();}catch(RuntimeException error){/* sin premios disponibles: se muestran como sin configurar */}
-            for(String id:leagueList?matches:List.of(trainer)){
+            boolean prizesOk=true;
+            try{prizes=rewards.definitions();}catch(RuntimeException error){prizesOk=false;com.ianblk.zianrct.ZianRCT.LOGGER.warn("No se pudieron leer los premios de la Liga para el editor",error);notice=note("zianrct.npc.rewards_unavailable_league","Recompensas no disponibles: revisa el registro del servidor.");}
+            if(prizesOk)for(String id:leagueList?matches:List.of(trainer)){
                 var d=prizes.get(id);
                 league.add(new NpcEditorState.LeagueView(id,com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.battle.LeagueBattlePromptService.trainerName(id)),
                         d==null?"":d.currency(),d==null?0:d.coins(),d==null?0:d.items().size(),d==null?"UNIQUE":d.mode().name(),LeagueRewardDefaults.isExample(chain,id,d),d!=null && !d.empty()));
