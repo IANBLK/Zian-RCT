@@ -111,6 +111,12 @@ public final class NpcEditorService {
         if (!session.trainer().equals(npc.getTrainerId())) throw new LocalizedException.State("zianrct.err.trainer_changed","El entrenador cambió; selecciónalo de nuevo.");
         return npc;
     }
+    /** Sin NPC cargado solo se editan premios de IDs de la cadena de la Liga. */
+    private void leagueOrEditable(NpcEditorState.Mode mode,String trainer,IndependentTrainerMob npc) {
+        if(npc!=null){editable(npc);return;}
+        if(mode!=NpcEditorState.Mode.LEAGUE || !LeagueRewardDefaults.activeChain().contains(trainer))
+            throw new LocalizedException.State("zianrct.err.select_modify","Selecciona Modificar en la lista de NPC.");
+    }
     private void editable(IndependentTrainerMob npc) {
         if (npc.isInBattle()) throw new LocalizedException.State("zianrct.err.wait_battle","Espera a que termine el combate.");
     }
@@ -141,6 +147,11 @@ public final class NpcEditorService {
                         throw new LocalizedException.Argument("zianrct.err.own_only","Solo puedes editar definiciones propias; las de RCT se conservan.");
                     if(mode==NpcEditorState.Mode.CREATE)selected="";
                     mode=NpcEditorState.Mode.DESIGN;npc=null;query="";page=0;
+                }
+                case "league" -> {mode=NpcEditorState.Mode.LEAGUE;npc=null;selected="";query="";page=0;}
+                case "league_select" -> {
+                    if(!LeagueRewardDefaults.activeChain().contains(action.value()))throw new LocalizedException.Argument("zianrct.err.not_league_id","Ese ID no pertenece a la cadena de la Liga.");
+                    selected=action.value();page=0;
                 }
                 case "search" -> {query=action.value();page=0;}
                 case "choose_template" -> {
@@ -205,14 +216,14 @@ public final class NpcEditorService {
                 }
                 case "cancel", "refresh" -> {}
                 case "undo_reward" -> {
-                    require(player,"admin.rewards.configure");editable(npc);
+                    require(player,"admin.rewards.configure");leagueOrEditable(mode,selected,npc);
                     if(session.confirmation().equals("undo")){
                         rewards.actor(player);rewards.undo();
                         notice=note("zianrct.npc.undo_done","Último cambio de premios deshecho.");
                     }else{confirmation="undo";operation="undo_reward_prompt";}
                 }
                 case "add_item","clear_items","money","remove_reward","policy" -> {
-                    require(player,"admin.rewards.configure");editable(npc);rewards.actor(player);
+                    require(player,"admin.rewards.configure");leagueOrEditable(mode,selected,npc);rewards.actor(player);
                     String id=selected;
                     if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream()
                             .anyMatch(n -> n.isInBattle() && id.equals(n.getTrainerId())))
@@ -284,11 +295,13 @@ public final class NpcEditorService {
     private static String note(String key,String es){return com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.Messages.c(new com.ianblk.zianrct.Msg(key,es)));}
     private void send(ServerPlayer player,IndependentTrainerMob npc,String trainer,NpcEditorState.Mode mode,String query,int requestedPage,String confirmation,String notice){
         List<IndependentTrainerMob> all=mode==NpcEditorState.Mode.LIST?loaded(player):List.of();
-        List<String> templates=mode==NpcEditorState.Mode.CREATE?search(query):List.of();
+        boolean leagueList=mode==NpcEditorState.Mode.LEAGUE && trainer.isEmpty();
+        boolean rewardView=mode==NpcEditorState.Mode.EDIT || (mode==NpcEditorState.Mode.LEAGUE && !trainer.isEmpty());
+        List<String> templates=mode==NpcEditorState.Mode.CREATE?search(query):leagueList?LeagueRewardDefaults.activeChain():List.of();
         int count=mode==NpcEditorState.Mode.LIST?all.size():templates.size();
         int pages=Math.max(1,(count+PAGE_SIZE-1)/PAGE_SIZE);
         int page=Math.max(0,Math.min(requestedPage,pages-1)),first=page*PAGE_SIZE,end=Math.min(count,first+PAGE_SIZE);
-        List<String> matches=mode==NpcEditorState.Mode.CREATE?templates.subList(first,end):List.of();
+        List<String> matches=mode==NpcEditorState.Mode.CREATE || leagueList?templates.subList(first,end):List.of();
         List<NpcEditorState.NpcView> views=new ArrayList<>();
         if(mode==NpcEditorState.Mode.LIST)for(IndependentTrainerMob n:all.subList(first,end)){
             var pos=n.blockPosition();
@@ -298,7 +311,7 @@ public final class NpcEditorService {
         views.forEach(v -> visible.add(UUID.fromString(v.uuid())));
         var session=sessions.open(player.getUUID(),npc==null?null:npc.getUUID(),trainer,query,mode,confirmation,page,visible,System.currentTimeMillis());
         RewardDefinition definition=null;List<String> descriptions=new ArrayList<>();
-        if(mode==NpcEditorState.Mode.EDIT)try{
+        if(rewardView)try{
             definition=rewards.definitions().get(trainer);
             if(definition!=null)for(String item:definition.items())descriptions.add(rewards.describe(player,
                     new RewardClaim.Part(RewardClaim.Kind.ITEM,item,1,RewardClaim.Phase.PENDING,"")));
@@ -306,17 +319,27 @@ public final class NpcEditorService {
         descriptions=descriptions.stream().map(s -> s.length()>256?s.substring(0,256):s).toList();
         if(notice.length()>1024)notice=com.ianblk.zianrct.Messages.encode(Component.literal(com.ianblk.zianrct.Messages.decode(notice).getString().codePoints().limit(256).collect(StringBuilder::new,StringBuilder::appendCodePoint,StringBuilder::append).toString()));
         String next="";
-        if(mode==NpcEditorState.Mode.EDIT)try{next=com.ianblk.zianrct.Messages.encode(rewards.next(player,trainer));}catch(RuntimeException error){next=note("zianrct.npc.rewards_unavailable","Recompensas no disponibles.");}
+        if(rewardView)try{next=com.ianblk.zianrct.Messages.encode(rewards.next(player,trainer));}catch(RuntimeException error){next=note("zianrct.npc.rewards_unavailable","Recompensas no disponibles.");}
         String draft="";
         if(mode==NpcEditorState.Mode.DESIGN){
             var own=com.ianblk.zianrct.creator.CustomTrainerStore.get(trainer);
             if(own!=null)draft=GSON.toJson(own);
         }
+        List<NpcEditorState.LeagueView> league=new ArrayList<>();
+        if(leagueList || rewardView && mode==NpcEditorState.Mode.LEAGUE){
+            var chain=LeagueRewardDefaults.activeChain();Map<String,RewardDefinition> prizes=Map.of();
+            try{prizes=rewards.definitions();}catch(RuntimeException error){/* sin premios disponibles: se muestran como sin configurar */}
+            for(String id:leagueList?matches:List.of(trainer)){
+                var d=prizes.get(id);
+                league.add(new NpcEditorState.LeagueView(id,com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.battle.LeagueBattlePromptService.trainerName(id)),
+                        d==null?"":d.currency(),d==null?0:d.coins(),d==null?0:d.items().size(),d==null?"UNIQUE":d.mode().name(),LeagueRewardDefaults.isExample(chain,id,d),d!=null && !d.empty()));
+            }
+        }
         var state=new NpcEditorState(session.token().toString(),mode,trainer,npc==null?"":npc.getUUID().toString(),
                 npc!=null && npc.isPersistenceRequired(),npc!=null && (npc.isNoAi()||npc.getPersistentData().getBoolean(FROZEN)),
                 matches,views,descriptions,definition==null?"avecoins:coppercoin":definition.currency(),definition==null?0:definition.coins(),
                 notice,query,page,pages,confirmation,definition==null?"UNIQUE":definition.mode().name(),
-                definition==null?0:definition.cooldownMinutes(),next,mode==NpcEditorState.Mode.EDIT?rewards.format(trainer):"GEN_9_SINGLES",draft);
+                definition==null?0:definition.cooldownMinutes(),next,mode==NpcEditorState.Mode.EDIT?rewards.format(trainer):"GEN_9_SINGLES",draft,league);
         PacketDistributor.sendToPlayer(player,new NpcEditorPayload(GSON.toJson(state)));
     }
 }

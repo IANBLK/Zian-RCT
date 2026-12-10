@@ -30,8 +30,10 @@ public final class NpcEditorScreen extends ResponsiveScreen {
         if(state.mode()==NpcEditorState.Mode.LIST){
             button(left,0,usable/2-3,t("zianrct.npc.create","Crear NPC"),()->send("create","",""));
             button(left+usable/2+3,0,usable/2-3,t("zianrct.npc.refresh_list","Actualizar lista"),()->send("list","",""));
-            label(t("zianrct.npc.loaded_hint","NPC cargados en tu dimensión · más cercanos primero"),26,0xB8B8B8);
-            row=44;
+            tip(button(left,24,usable,t("zianrct.npc.league","Liga Rassvet"),()->send("league","","")),
+                    t("zianrct.npc.league_tip","Ajusta los premios de los 10 líderes de la Liga Rassvet sin necesitar un NPC cargado.\nEjemplo: cambia lo que paga Líder Novato."));
+            label(t("zianrct.npc.loaded_hint","NPC cargados en tu dimensión · más cercanos primero"),50,0xB8B8B8);
+            row=68;
             for(var npc:state.npcs()){
                 label(display(npc.trainer())+" ["+npc.uuid().substring(0,8)+"]",row,0xF7E2AC,usable-156);
                 label(npc.x()+" "+npc.y()+" "+npc.z()+" · "+npc.distance()+" m",row+12,0xB8B8B8,usable-156);
@@ -42,6 +44,29 @@ public final class NpcEditorScreen extends ResponsiveScreen {
             if(state.npcs().isEmpty()){label(t("zianrct.npc.none_loaded","No hay NPC cargados. Acércate a su zona o crea uno."),row,0xB8B8B8);row+=22;}
             row=pages(left,usable,row);
             contentHeight=row+4;
+        }else if(state.mode()==NpcEditorState.Mode.LEAGUE){
+            if(state.trainer().isEmpty()){
+                tip(button(left,0,usable,t("zianrct.npc.back_to_list","Volver a la lista"),()->send("list","","")),
+                        t("zianrct.npc.back_tip","Vuelve a la lista de NPC cargados."));
+                label(t("zianrct.npc.league_hint","Premios de la Liga Rassvet · elige un entrenador para ajustarlo"),26,0xB8B8B8);
+                row=44;
+                for(var view:state.league()){
+                    label(leagueName(view),row,0xF7E2AC,usable-92);
+                    label(leagueSummary(view),row+12,view.example()?0xF7E2AC:0xB8B8B8,usable-92);
+                    var edit=button(left+usable-84,row+3,84,t("zianrct.npc.league_edit","Editar premio"),()->send("league_select",view.trainer(),""));
+                    tip(edit,view.example()?t("zianrct.npc.league_edit_example_tip","Premio de ejemplo: ajústalo a tu servidor.\nAbre las monedas y objetos de este líder."):t("zianrct.npc.league_edit_tip","Abre las monedas y objetos de este líder.\nEjemplo: sube las monedas del premio."));
+                    row+=34;
+                }
+                row=pages(left,usable,row);
+                contentHeight=row+4;
+            }else{
+                tip(button(left,0,usable,t("zianrct.npc.back_to_league","Volver a la Liga"),()->send("league","","")),
+                        t("zianrct.npc.back_league_tip","Vuelve a la lista de los 10 entrenadores de la Liga."));
+                var view=state.league().isEmpty()?null:state.league().get(0);
+                label(t("zianrct.npc.league_prizes_of","Premios de: %s",view==null?display(state.trainer()):leagueName(view)),26,0xF7E2AC);
+                if(view!=null)label(leagueSummary(view),38,view.example()?0xF7E2AC:0xB8B8B8);
+                contentHeight=loot(left,usable,58,false);
+            }
         }else if(state.mode()==NpcEditorState.Mode.CREATE){
             button(left,0,usable,t("zianrct.npc.back_to_list","Volver a la lista"),()->send("list","",""));
             button(left,24,usable,t("zianrct.npc.define_from_scratch","Definir entrenador desde cero"),()->send("designer","",""));
@@ -86,25 +111,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
                     if(state.trainer().startsWith("zian_custom_"))button(left,220,usable,t("zianrct.npc.edit_custom","Editar definición propia"),()->send("designer","",""));
                     contentHeight=state.trainer().startsWith("zian_custom_")?248:218;
                 }else{
-                    label(t("zianrct.npc.loot_hint","Loot compartido por ID · Espera por jugador"),72,0xB8B8B8);
-                    button(left,92,usable,t("zianrct.npc.reward_type","Tipo de premio: %s (cambiar)",t(repeatChoice?"zianrct.npc.reward.repeat":"zianrct.npc.reward.unique",repeatChoice?"Repetible":"Único")),()->{repeatChoice=!repeatChoice;init();});
-                    label(t("zianrct.npc.cooldown_minutes","Espera en minutos (24 h = 1440):"),116,0xB8B8B8);
-                    cooldown=field(left,132,usable-100,Long.toString(state.cooldownMinutes()==0?1440:state.cooldownMinutes()));
-                    button(left+usable-94,132,94,t("zianrct.npc.save_type","Guardar tipo"),()->send("policy",repeatChoice?"REPEAT":"UNIQUE",repeatChoice?cooldown.getValue():"0"));
-                    label(t("zianrct.npc.for_you","Para ti: %s",com.ianblk.zianrct.Messages.decode(state.nextReward())),156,0xF7E2AC);
-                    button(left,174,usable,t("zianrct.npc.refresh_cooldown","Actualizar mi espera"),()->send("refresh","",""));
-                    label(t("zianrct.npc.currency_amount","Moneda AVECOINS / cantidad"),198,0xB8B8B8);
-                    currency=field(left,214,usable-72,state.currency().isEmpty()?"avecoins:coppercoin":state.currency());
-                    coins=field(left+usable-66,214,66,Long.toString(state.coins()));
-                    button(left,238,usable,t("zianrct.npc.save_coins","Guardar monedas (0 = quitar)"),()->send("money",currency.getValue(),coins.getValue()));
-                    row=264;
-                    label(t("zianrct.npc.items_saved","Objetos guardados: %s",state.rewards().size()),row,0xF7E2AC);row+=18;
-                    for(String item:state.rewards()){label(com.ianblk.zianrct.Messages.decode(item).getString(),row,0xB8B8B8);row+=16;}
-                    button(left,row,usable,t("zianrct.npc.add_stack","Añadir stack de mi mano principal"),()->send("add_item","",""));row+=24;
-                    button(left,row,usable,t("zianrct.npc.clear_items","Vaciar objetos"),()->destructive("clear_items"));row+=24;
-                    button(left,row,usable,t("zianrct.npc.remove_loot","Quitar loot del entrenador"),()->destructive("remove_reward"));row+=26;
-                    row=undoButtons(left,usable,row);
-                    label(t("zianrct.npc.edit_keeps_reserved","Editar no cambia premios ya reservados."),row,0xB8B8B8);contentHeight=row+22;
+                    contentHeight=loot(left,usable,72,true);
                 }
             }
         }
@@ -112,6 +119,48 @@ public final class NpcEditorScreen extends ResponsiveScreen {
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float p){drawButton(this,g);}
         });
         position();
+    }
+    /** Sección de premios compartida por la pestaña Loot de un NPC y por la edición de la Liga (sin NPC). */
+    private int loot(int left,int usable,int top,boolean forYou){
+        int r=top;
+        label(t("zianrct.npc.loot_hint","Loot compartido por ID · Espera por jugador"),r,0xB8B8B8);
+        tip(button(left,r+20,usable,t("zianrct.npc.reward_type","Tipo de premio: %s (cambiar)",t(repeatChoice?"zianrct.npc.reward.repeat":"zianrct.npc.reward.unique",repeatChoice?"Repetible":"Único")),()->{repeatChoice=!repeatChoice;init();}),
+                t("zianrct.npc.reward_type_tip","Único: se cobra una sola vez por jugador. Repetible: se vuelve a cobrar tras la espera.\nEjemplo: repetible cada 1440 minutos (24 h)."));
+        label(t("zianrct.npc.cooldown_minutes","Espera en minutos (24 h = 1440):"),r+44,0xB8B8B8);
+        cooldown=field(left,r+60,usable-100,Long.toString(state.cooldownMinutes()==0?1440:state.cooldownMinutes()));
+        tip(button(left+usable-94,r+60,94,t("zianrct.npc.save_type","Guardar tipo"),()->send("policy",repeatChoice?"REPEAT":"UNIQUE",repeatChoice?cooldown.getValue():"0")),
+                t("zianrct.npc.save_type_tip","Guarda si el premio es único o repetible y su espera.\nEjemplo: repetible, 1440 minutos."));
+        int next=r+84;
+        if(forYou){
+            label(t("zianrct.npc.for_you","Para ti: %s",com.ianblk.zianrct.Messages.decode(state.nextReward())),next,0xF7E2AC);
+            button(left,next+18,usable,t("zianrct.npc.refresh_cooldown","Actualizar mi espera"),()->send("refresh","",""));
+            next+=42;
+        }
+        label(t("zianrct.npc.currency_amount","Moneda AVECOINS / cantidad"),next,0xB8B8B8);
+        currency=field(left,next+16,usable-72,state.currency().isEmpty()?"avecoins:coppercoin":state.currency());
+        coins=field(left+usable-66,next+16,66,Long.toString(state.coins()));
+        tip(button(left,next+40,usable,t("zianrct.npc.save_coins","Guardar monedas (0 = quitar)"),()->send("money",currency.getValue(),coins.getValue())),
+                t("zianrct.npc.save_coins_tip","Guarda la moneda y la cantidad (0 a 1.728) que paga este entrenador.\nEjemplo: avecoins:coppercoin y 250."));
+        int row=next+66;
+        label(t("zianrct.npc.items_saved","Objetos guardados: %s",state.rewards().size()),row,0xF7E2AC);row+=18;
+        for(String item:state.rewards()){label(com.ianblk.zianrct.Messages.decode(item).getString(),row,0xB8B8B8);row+=16;}
+        tip(button(left,row,usable,t("zianrct.npc.add_stack","Añadir stack de mi mano principal"),()->send("add_item","","")),
+                t("zianrct.npc.add_stack_tip","Añade al premio el objeto que llevas en la mano principal.\nEjemplo: sostén 5 pociones y pulsa."));row+=24;
+        tip(button(left,row,usable,t("zianrct.npc.clear_items","Vaciar objetos"),()->destructive("clear_items")),
+                t("zianrct.npc.clear_items_tip","Quita todos los objetos del premio (pide confirmación).\nLas monedas no cambian."));row+=24;
+        tip(button(left,row,usable,t("zianrct.npc.remove_loot","Quitar loot del entrenador"),()->destructive("remove_reward")),
+                t("zianrct.npc.remove_loot_tip","Quita el premio completo de este entrenador (pide confirmación).\nSe puede deshacer."));row+=26;
+        row=undoButtons(left,usable,row);
+        label(t("zianrct.npc.edit_keeps_reserved","Editar no cambia premios ya reservados."),row,0xB8B8B8);
+        return row+22;
+    }
+    private String leagueName(NpcEditorState.LeagueView view){return com.ianblk.zianrct.Messages.decode(view.name()).getString();}
+    private String leagueSummary(NpcEditorState.LeagueView view){
+        if(!view.configured())return t("zianrct.npc.league_no_prize","Sin premio configurado");
+        String coinsText=view.coins()==0?"":java.text.NumberFormat.getIntegerInstance().format(view.coins())+" "+view.currency().substring(view.currency().indexOf(':')+1)+" · ";
+        String items=view.items()==1?t("zianrct.npc.league_items.one","%s objeto",view.items()):t("zianrct.npc.league_items.other","%s objetos",view.items());
+        String kind=t(view.mode().equals("REPEAT")?"zianrct.npc.reward.repeat":"zianrct.npc.reward.unique",view.mode().equals("REPEAT")?"Repetible":"Único");
+        return coinsText+items+" · "+kind+(view.example()?" "+t("zianrct.npc.league_example","(ejemplo)"):"");
     }
     /** Deshacer el último cambio de premios: la misma acción dos veces, la segunda tras la pregunta del servidor. */
     private int undoButtons(int left,int usable,int row){
