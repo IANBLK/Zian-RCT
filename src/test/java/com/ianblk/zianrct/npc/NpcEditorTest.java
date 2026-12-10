@@ -31,9 +31,9 @@ class NpcEditorTest {
         assertThrows(IllegalArgumentException.class,()->NpcEditorProtocol.action(nonce,"money","x".repeat(129),"5"));
         assertThrows(IllegalArgumentException.class,()->NpcEditorProtocol.snapshot("x".repeat(16385)));
         assertThrows(IllegalArgumentException.class,()->new NpcEditorState(nonce,NpcEditorState.Mode.CREATE,"","",false,false,
-                Collections.nCopies(6,"trainer"),List.of(),List.of(),"",0,"","",0,1,"","UNIQUE",0,"","GEN_9_SINGLES",""));
+                Collections.nCopies(6,"trainer"),List.of(),List.of(),"",0,"","",0,1,"","UNIQUE",0,"","GEN_9_SINGLES","",List.of()));
         assertThrows(IllegalArgumentException.class,()->new NpcEditorState(nonce,NpcEditorState.Mode.EDIT,"trainer","",true,true,
-                List.of(),List.of(),List.of(),"coin",1729,"","",0,1,"","UNIQUE",0,"","GEN_9_SINGLES",""));
+                List.of(),List.of(),List.of(),"coin",1729,"","",0,1,"","UNIQUE",0,"","GEN_9_SINGLES","",List.of()));
     }
     @Test void creatingAndDeletingRequireTheirOwnServerConfirmedFlow(){
         assertFalse(NpcEditorProtocol.allowed(NpcEditorState.Mode.LIST,"","spawn"));
@@ -57,5 +57,19 @@ class NpcEditorTest {
         assertEquals(383.5,at.x());assertEquals(64.5,at.y());assertEquals(-777.5,at.z());assertEquals(123.0f,at.yaw());
         assertThrows(IllegalArgumentException.class,()->NpcPlacement.at(Double.NaN,64,1,0));
         assertThrows(IllegalArgumentException.class,()->NpcPlacement.at(1,64,1,Float.POSITIVE_INFINITY));
+    }
+    @Test void leagueModeIsAcceptedAndOnlyOffersPrizeActions(){
+        String nonce=UUID.randomUUID().toString();
+        var view=new NpcEditorState.LeagueView("rassvet_leader_novato","{}","avecoins:coppercoin",100,0,"UNIQUE",true,true);
+        var state=new NpcEditorState(nonce,NpcEditorState.Mode.LEAGUE,"rassvet_leader_novato","",false,false,List.of(),List.of(),List.of(),
+                "avecoins:coppercoin",100,"","",0,1,"undo","UNIQUE",0,"","GEN_9_SINGLES","",List.of(view));
+        assertEquals(NpcEditorState.Mode.LEAGUE,state.mode());
+        assertTrue(NpcEditorProtocol.allowed(NpcEditorState.Mode.LIST,"","league"));
+        for(String ok:List.of("league_select","money","add_item","clear_items","remove_reward","policy","undo_reward"))
+            assertTrue(NpcEditorProtocol.allowed(NpcEditorState.Mode.LEAGUE,"",ok),ok);
+        for(String no:List.of("spawn","delete","move","persistent","format","designer","select_npc"))
+            assertFalse(NpcEditorProtocol.allowed(NpcEditorState.Mode.LEAGUE,"",no),no);
+        assertDoesNotThrow(()->NpcEditorProtocol.action(nonce,"league_select","rassvet_leader_novato",""));
+        assertThrows(IllegalArgumentException.class,()->new NpcEditorState.LeagueView("x","{}","c",1729,0,"UNIQUE",false,true));
     }
 }

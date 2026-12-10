@@ -245,7 +245,7 @@ public final class LeagueBattlePromptService {
 
     private static Component leader(String name) { return Component.translatableWithFallback("zianrct.league.leader", "Líder %s", name); }
 
-    private static Component trainerName(String trainerId) {
+    public static Component trainerName(String trainerId) {
         return switch (trainerId) {
             case "rassvet_leader_novato" -> leader("Novato");
             case "rassvet_leader_ferrum" -> leader("Ferrum");

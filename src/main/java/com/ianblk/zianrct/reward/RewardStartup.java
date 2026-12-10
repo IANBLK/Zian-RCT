@@ -8,8 +8,9 @@ final class RewardStartup {
     private RewardStartup() {}
     record Opened(TrainerRewardConfig config, RewardJournal journal, RewardStorageMaintenance.Result migrated) {}
 
-    static Opened open(Path configFile, Path ledger) throws IOException {
-        var config = TrainerRewardConfig.open(configFile);
+    static Opened open(Path configFile, Path ledger) throws IOException { return open(configFile, ledger, java.util.List.of()); }
+    static Opened open(Path configFile, Path ledger, java.util.List<String> leagueChain) throws IOException {
+        var config = TrainerRewardConfig.open(configFile, leagueChain);
         var migrated = RewardStorageMaintenance.migrateIfNeeded(ledger);
         return new Opened(config, RewardJournal.open(ledger), migrated);
     }
