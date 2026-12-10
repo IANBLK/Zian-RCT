@@ -16,21 +16,54 @@ public final class TrainerRewardConfig {
     private final Path path;
     private final RewardConfigHistory history;
     private Model model;
-    private TrainerRewardConfig(Path path, Model model) { this.path = path; this.model = model; this.history = new RewardConfigHistory(path, RewardConfigHistory.KEEP, java.time.Clock.systemUTC()); }
-    public static TrainerRewardConfig open(Path path) throws IOException {
+    private TrainerRewardConfig(Path path, Model model, List<String> chain) { this.path = path; this.model = model; this.chain = List.copyOf(chain); this.history = new RewardConfigHistory(path, RewardConfigHistory.KEEP, java.time.Clock.systemUTC()); }
+    /** Sin cadena de la liga: no siembra premios de ejemplo (pruebas y usos sin liga). */
+    public static TrainerRewardConfig open(Path path) throws IOException { return open(path, List.of()); }
+    /** Abre (o crea) el archivo; si es v1/v2 o nuevo, siembra los ejemplos de la cadena que falten y escribe v3. */
+    public static TrainerRewardConfig open(Path path, List<String> chain) throws IOException {
+        var config = new TrainerRewardConfig(path, new Model(CURRENT_VERSION, true, Map.of()), chain);
+        config.load();
+        return config;
+    }
+    /** Resumen de la última migración o creación con ejemplos, para el log INFO de quien abre; null si no hubo. */
+    public synchronized String migrationNote() { return migrationNote; }
+    private static final int CURRENT_VERSION = 3;
+    private final List<String> chain;
+    private String migrationNote;
+    private void load() throws IOException {
+        migrationNote = null;
         if (!StorageFiles.exists(path)) {
-            Model initial = new Model(2, true, Map.of());
+            Model initial = seeded(new Model(CURRENT_VERSION, true, Map.of()));
             RewardFiles.write(path, initial);
-            return new TrainerRewardConfig(path, initial);
+            model = initial;
+            if (initial.trainers().size() > 0) migrationNote = "Archivo de recompensas nuevo con " + initial.trainers().size() + " premios de ejemplo de la Liga";
+            return;
         }
-        return new TrainerRewardConfig(path, parse(RewardFiles.read(path, 1048576)));
+        Model loaded = parse(RewardFiles.read(path, 1048576));
+        if (loaded.schemaVersion() < CURRENT_VERSION) {
+            Model migrated = seeded(new Model(CURRENT_VERSION, loaded.enabled(), loaded.trainers()));
+            Path backup = path.resolveSibling(path.getFileName() + ".v" + loaded.schemaVersion() + ".bak");
+            if (StorageFiles.exists(backup)) backup = path.resolveSibling(path.getFileName() + ".v" + loaded.schemaVersion() + "-" + System.currentTimeMillis() + ".bak");
+            RewardFiles.writeEncoded(backup, new String(StorageFiles.readAllBytes(path), java.nio.charset.StandardCharsets.UTF_8));
+            RewardFiles.write(path, migrated);
+            migrationNote = "Recompensas migradas de v" + loaded.schemaVersion() + " a v" + CURRENT_VERSION + ": "
+                    + (migrated.trainers().size() - loaded.trainers().size()) + " premios de ejemplo añadidos; copia en " + backup.getFileName();
+            loaded = migrated;
+        }
+        model = loaded;
+    }
+    /** Añade el ejemplo de cada ID de la cadena que no tenga entrada; nunca toca una existente. */
+    private Model seeded(Model base) {
+        Map<String, RewardDefinition> next = new LinkedHashMap<>(base.trainers());
+        for (String id : chain) if (!next.containsKey(id) && next.size() < 256) next.put(id, LeagueRewardDefaults.example(chain, id));
+        return new Model(base.schemaVersion(), base.enabled(), Collections.unmodifiableMap(next));
     }
     static Model parse(JsonElement root) throws IOException {
         try {
             var json = root.getAsJsonObject();
             requireKeys(json, Set.of("schemaVersion", "enabled", "trainers"));
             int version=json.get("schemaVersion").getAsBigDecimal().intValueExact();
-            if(version!=1 && version!=2)throw new IllegalArgumentException("Versión no soportada");
+            if(version<1 || version>CURRENT_VERSION)throw new IllegalArgumentException("Versión no soportada");
             if (!json.get("enabled").isJsonPrimitive() || !json.get("enabled").getAsJsonPrimitive().isBoolean())
                 throw new IllegalArgumentException("enabled debe ser booleano");
             var trainers = json.getAsJsonObject("trainers");
@@ -50,7 +83,7 @@ public final class TrainerRewardConfig {
                         version==1?RewardDefinition.Mode.UNIQUE:RewardDefinition.Mode.valueOf(definition.get("mode").getAsString()),
                         version==1?0:definition.get("cooldownMinutes").getAsBigDecimal().longValueExact()));
             }
-            return new Model(2, json.get("enabled").getAsBoolean(), Collections.unmodifiableMap(definitions));
+            return new Model(version, json.get("enabled").getAsBoolean(), Collections.unmodifiableMap(definitions));
         } catch (RuntimeException error) { throw new IOException("Configuración de recompensas inválida", error); }
     }
     private static void requireKeys(JsonObject object, Set<String> keys) {
@@ -70,12 +103,12 @@ public final class TrainerRewardConfig {
         Map<String, RewardDefinition> next = new LinkedHashMap<>(model.trainers());
         if (definition == null) next.remove(trainer); else next.put(trainer, definition);
         if (next.size() > 256) throw new IOException("Máximo 256 entrenadores");
-        Model candidate = new Model(2, model.enabled(), Collections.unmodifiableMap(next));
+        Model candidate = new Model(CURRENT_VERSION, model.enabled(), Collections.unmodifiableMap(next));
         save(candidate, actor, trainer + " " + operation); model = candidate;
     }
     public synchronized void enabled(boolean enabled) throws IOException { enabled(enabled, Actor.CONSOLE); }
     public synchronized void enabled(boolean enabled, Actor actor) throws IOException {
-        Model candidate = new Model(2, enabled, model.trainers());
+        Model candidate = new Model(CURRENT_VERSION, enabled, model.trainers());
         save(candidate, actor, "- enabled=" + enabled); model = candidate;
     }
     /** Copia el archivo actual, escribe y registra. Si el actual existe y no se puede leer o no es válido, no se escribe nada. */
@@ -109,6 +142,6 @@ public final class TrainerRewardConfig {
         record(actor, "- undo");
         return true;
     }
-    public synchronized void reload() throws IOException { model = parse(RewardFiles.read(path, 1048576)); }
+    public synchronized void reload() throws IOException { load(); }
     record Model(int schemaVersion, boolean enabled, Map<String, RewardDefinition> trainers) {}
 }

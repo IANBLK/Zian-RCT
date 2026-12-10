@@ -89,8 +89,9 @@ public final class TrainerRewardService {
         config=null;journal=null;wallet=null;startFailed=false;
         try {
             var opened = RewardStartup.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"),
-                    server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
+                    server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"),LeagueRewardDefaults.activeChain());
             config = opened.config();
+            if(config.migrationNote()!=null)ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=reward_config_migrated detail={}",config.migrationNote());
             config.onWarn((message, error) -> ZianRCT.LOGGER.warn(message, error));
             journal = opened.journal();
             if (opened.migrated() != null)

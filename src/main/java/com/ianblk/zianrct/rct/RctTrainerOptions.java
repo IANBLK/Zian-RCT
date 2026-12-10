@@ -29,7 +29,9 @@ public final class RctTrainerOptions {
             }catch(RuntimeException error){throw new IOException("Opciones inválidas; archivo conservado",error);}
         }
         formats=Map.copyOf(loaded);
-        rewardConfig(TrainerRewardConfig.open(configDir.resolve("zianrct-rewards.json")).definitions());
+        var rewards=TrainerRewardConfig.open(configDir.resolve("zianrct-rewards.json"),com.ianblk.zianrct.reward.LeagueRewardDefaults.activeChain());
+        if(rewards.migrationNote()!=null)com.ianblk.zianrct.ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=reward_config_migrated detail={}",rewards.migrationNote());
+        rewardConfig(rewards.definitions());
     }
     public static void rewardConfig(Map<String,RewardDefinition> definitions){
         Set<String> ids=new HashSet<>();
