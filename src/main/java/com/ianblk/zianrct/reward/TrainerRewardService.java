@@ -18,6 +18,7 @@ import java.nio.file.Path;
 
 public final class TrainerRewardService {
     private static TrainerRewardService instance;
+    public static void actorOf(ServerPlayer player){if(instance!=null)instance.actor(player);}
     public static Component battleBlock(ServerPlayer player,String trainer){return instance==null?Component.translatableWithFallback("zianrct.reward.not_available","Premios aún no disponibles"):instance.blocked(player,trainer);}
     private com.ianblk.zianrct.rct.RctPackController packs;
     public void attach(com.ianblk.zianrct.rct.RctPackController packs){this.packs=packs;}
@@ -90,6 +91,7 @@ public final class TrainerRewardService {
             var opened = RewardStartup.open(FMLPaths.CONFIGDIR.get().resolve("zianrct-rewards.json"),
                     server.getWorldPath(LevelResource.ROOT).resolve("data/zianrct-rewards.json"));
             config = opened.config();
+            config.onWarn((message, error) -> ZianRCT.LOGGER.warn(message, error));
             journal = opened.journal();
             if (opened.migrated() != null)
                 ZianRCT.LOGGER.warn("[ZIAN-AUDIT] action=reward_journal_migrated_v3 players={} claims={} archive={}", opened.migrated().players(), opened.migrated().claims(), opened.migrated().archive());
@@ -170,7 +172,7 @@ public final class TrainerRewardService {
         if(mode==RewardDefinition.Mode.REPEAT){packs.requireTrainerSource(server,trainer,true);packs.requireTrainerSource(server,trainer,false);}
         RewardDefinition previous=config.definition(trainer);
         if(previous==null)previous=new RewardDefinition("",0,List.of());
-        config.set(trainer,new RewardDefinition(previous.currency(),previous.coins(),previous.items(),mode,mode==RewardDefinition.Mode.UNIQUE?0:minutes));
+        config.set(trainer,new RewardDefinition(previous.currency(),previous.coins(),previous.items(),mode,mode==RewardDefinition.Mode.UNIQUE?0:minutes),actor,"policy "+mode+(mode==RewardDefinition.Mode.REPEAT?" "+minutes+"min":""));
         com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());
         packs.regenerate(server,"reward policy changed");
     }
@@ -281,7 +283,7 @@ public final class TrainerRewardService {
         if (wallet != null && amount > 0 && !wallet.currency(currency)) throw new LocalizedException.Argument("zianrct.err.currency_unmanaged","Moneda no gestionada por AVECOINS");
         RewardDefinition previous = config.definition(trainer);
         if(previous==null)previous=new RewardDefinition("",0,List.of());
-        config.set(trainer, previous.prize(currency, amount, previous.items()));
+        config.set(trainer, previous.prize(currency, amount, previous.items()),actor,"coins "+amount+" "+currency);
     }
     public void addItem(String trainer, ServerPlayer admin) throws IOException {
         trainer(trainer);
@@ -293,15 +295,27 @@ public final class TrainerRewardService {
         List<String> items = new ArrayList<>(previous == null ? List.of() : previous.items());
         items.add(tag.toString());
         if(previous==null)previous=new RewardDefinition("",0,List.of());
-        config.set(trainer, previous.prize(previous.currency(),previous.coins(),items));
+        config.set(trainer, previous.prize(previous.currency(),previous.coins(),items),actor,"add_item");
     }
     public void clearItems(String trainer) throws IOException {
         trainer(trainer); RewardDefinition previous = config.definition(trainer);
-        if (previous != null) config.set(trainer, previous.prize(previous.currency(), previous.coins(), List.of()));
+        if (previous != null) config.set(trainer, previous.prize(previous.currency(), previous.coins(), List.of()),actor,"clear_items");
     }
-    public void remove(String trainer) throws IOException { ready();noBattle(trainer);config.set(trainer,null);
+    public void remove(String trainer) throws IOException { ready();noBattle(trainer);config.set(trainer,null,actor,"remove_reward");
         com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());packs.regenerate(server,"reward removed"); }
-    public void enabled(boolean enabled) throws IOException { ready(); config.enabled(enabled); }
+    public void enabled(boolean enabled) throws IOException { ready(); config.enabled(enabled,actor); }
+    private volatile TrainerRewardConfig.Actor actor=TrainerRewardConfig.Actor.CONSOLE;
+    /** Quién hace los cambios siguientes (para el registro); null = consola. Todo ocurre en el hilo del servidor. */
+    public void actor(ServerPlayer player){actor=player==null?TrainerRewardConfig.Actor.CONSOLE:new TrainerRewardConfig.Actor(player.getUUID(),player.getGameProfile().getName());}
+    /** Deshace el último cambio de zianrct-rewards.json y vuelve a aplicar la configuración de RCT. */
+    public void undo() throws IOException {
+        ready();
+        if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream().anyMatch(n->n.isInBattle()))
+            throw new LocalizedException.State("zianrct.err.wait_battles_any","Espera a que terminen los combates en curso.");
+        if(packs==null || packs.isBusy())throw new LocalizedException.State("zianrct.err.reload_running","Ya hay una recarga de entrenadores en curso.");
+        if(!config.undo(actor))throw new LocalizedException.State("zianrct.err.nothing_to_undo","No hay ningún cambio de premios que deshacer.");
+        com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());packs.regenerate(server,"reward change undone");
+    }
     public void reload() throws IOException { ready();if(packs.isBusy())throw new IOException("Recarga en curso");
         if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream().anyMatch(n->n.isInBattle()))throw new IOException("Espera a que terminen los combates");
         config.reload();bindWallet();com.ianblk.zianrct.rct.RctTrainerOptions.rewardConfig(config.definitions());packs.regenerate(server,"reward config reload"); }

@@ -483,5 +483,14 @@
   "zianrct.alert.legendary_disabled": "El registro de pruebas legendarias se ha desactivado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.",
   "zianrct.alert.legendary_start_failed": "El registro de pruebas legendarias no se pudo abrir (%s). Las pruebas quedan bloqueadas; el archivo original se conserva.",
   "zianrct.alert.medal_disabled": "Las medallas están desactivadas: no se pudo abrir el archivo de medallas (%s). El archivo original se conserva; revisa el log.",
-  "zianrct.alert.journal_blocked": "%s se ha bloqueado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo."
+  "zianrct.alert.journal_blocked": "%s se ha bloqueado por un error de escritura (%s). Revisa el log y reinicia tras comprobar el archivo.",
+  "zianrct.err.reward_file_unreadable": "No se pudo leer zianrct-rewards.json (%s); no se escribió nada. Corrige el archivo o restaura una copia de config/zianrct/config-backups.",
+  "zianrct.err.wait_battles_any": "Espera a que terminen los combates en curso.",
+  "zianrct.err.nothing_to_undo": "No hay ningún cambio de premios que deshacer.",
+  "zianrct.npc.undo_done": "Último cambio de premios deshecho.",
+  "zianrct.npc.undo_question": "¿Deshacer el último cambio de premios?",
+  "zianrct.npc.confirm_undo": "Confirmar",
+  "zianrct.npc.undo_confirm_tip": "Restaura la copia más reciente de zianrct-rewards.json.\nNo se puede rehacer.",
+  "zianrct.npc.undo_reward": "Deshacer último cambio de premios",
+  "zianrct.npc.undo_tip": "Vuelve al estado anterior de zianrct-rewards.json (se guardan las 10 últimas copias).\nEjemplo: te equivocaste al quitar un premio."
 }

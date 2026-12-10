@@ -126,7 +126,7 @@ public final class NpcEditorService {
         String selected=session.trainer(),query=session.query(),confirmation="";
         int page=session.page();
         IndependentTrainerMob npc=null;
-        String notice="";
+        String notice="",operation=action.action();
         try {
             if (!NpcEditorProtocol.allowed(mode,session.confirmation(),action.action()))
                 throw new LocalizedException.State("zianrct.err.action_unavailable","Acción no disponible en esta pantalla.");
@@ -204,8 +204,15 @@ public final class NpcEditorService {
                     npc.discard();npc=null;selected="";mode=NpcEditorState.Mode.LIST;page=0;notice=note("zianrct.npc.deleted","NPC eliminado. Medallas y recompensas conservadas.");
                 }
                 case "cancel", "refresh" -> {}
-                case "add_item","clear_items","money","remove_reward","policy" -> {
+                case "undo_reward" -> {
                     require(player,"admin.rewards.configure");editable(npc);
+                    if(session.confirmation().equals("undo")){
+                        rewards.actor(player);rewards.undo();
+                        notice=note("zianrct.npc.undo_done","Último cambio de premios deshecho.");
+                    }else{confirmation="undo";operation="undo_reward_prompt";}
+                }
+                case "add_item","clear_items","money","remove_reward","policy" -> {
+                    require(player,"admin.rewards.configure");editable(npc);rewards.actor(player);
                     String id=selected;
                     if(StandaloneRuntime.getInstance().getTrainerSpawner().getSpawns().stream()
                             .anyMatch(n -> n.isInBattle() && id.equals(n.getTrainerId())))
@@ -221,7 +228,7 @@ public final class NpcEditorService {
                 }
             }
             com.ianblk.zianrct.ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=npc_manager admin={} npc={} trainer={} operation={} result=APPLIED",
-                    player.getUUID(),npc==null?"template":npc.getUUID(),selected,action.action());
+                    player.getUUID(),npc==null?"template":npc.getUUID(),selected,operation);
         } catch(Exception error) {
             notice=error.getMessage()==null?note("zianrct.npc.apply_failed","No se pudo aplicar el cambio."):com.ianblk.zianrct.Messages.encode(com.ianblk.zianrct.Messages.of(error));
             if(mode==NpcEditorState.Mode.EDIT && npc==null){mode=NpcEditorState.Mode.LIST;selected="";}

@@ -483,5 +483,14 @@
   "zianrct.alert.legendary_disabled": "The legendary trials journal was disabled by a write error (%s). Check the log and restart after checking the file.",
   "zianrct.alert.legendary_start_failed": "The legendary trials journal could not be opened (%s). Trials are blocked; the original file is kept.",
   "zianrct.alert.medal_disabled": "Medals are disabled: the medal file could not be opened (%s). The original file is kept; check the log.",
-  "zianrct.alert.journal_blocked": "%s has been blocked by a write error (%s). Check the log and restart after checking the file."
+  "zianrct.alert.journal_blocked": "%s has been blocked by a write error (%s). Check the log and restart after checking the file.",
+  "zianrct.err.reward_file_unreadable": "Could not read zianrct-rewards.json (%s); nothing was written. Fix the file or restore a copy from config/zianrct/config-backups.",
+  "zianrct.err.wait_battles_any": "Wait for the battles in progress to end.",
+  "zianrct.err.nothing_to_undo": "There is no prize change to undo.",
+  "zianrct.npc.undo_done": "Last prize change undone.",
+  "zianrct.npc.undo_question": "Undo the last prize change?",
+  "zianrct.npc.confirm_undo": "Confirm",
+  "zianrct.npc.undo_confirm_tip": "Restores the most recent copy of zianrct-rewards.json.\nIt cannot be redone.",
+  "zianrct.npc.undo_reward": "Undo last prize change",
+  "zianrct.npc.undo_tip": "Goes back to the previous state of zianrct-rewards.json (the last 10 copies are kept).\nExample: you removed a prize by mistake."
 }

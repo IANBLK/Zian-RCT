@@ -12,6 +12,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
     private final NpcEditorState state;
     private final Map<AbstractWidget,Integer> base = new LinkedHashMap<>();
     private final List<TextLine> labels = new ArrayList<>();
+    private final Map<AbstractWidget,List<Component>> tips = new HashMap<>();
     private int x,y,w,h,scroll,contentHeight;
     private Button close;
     private EditBox trainer,currency,coins,cooldown;
@@ -23,7 +24,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
     public NpcEditorScreen(NpcEditorState state) { super(Component.translatableWithFallback("ui.zianrct.ff1abce411eb", "Zian RCT · Gestor de NPC")); this.state = state;
         repeatChoice=state.rewardMode().equals("REPEAT");if(state.mode()!=NpcEditorState.Mode.EDIT)lootTab=false; }
     @Override protected void init() {fitViewport(600,360);
-        base.clear(); labels.clear(); clearWidgets();
+        base.clear(); labels.clear(); tips.clear(); clearWidgets();
         w=Math.min(520,width-16);h=Math.min(290,height-16);x=(width-w)/2;y=(height-h)/2;
         int left=x+12,usable=w-24,row;
         if(state.mode()==NpcEditorState.Mode.LIST){
@@ -102,6 +103,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
                     button(left,row,usable,t("zianrct.npc.add_stack","Añadir stack de mi mano principal"),()->send("add_item","",""));row+=24;
                     button(left,row,usable,t("zianrct.npc.clear_items","Vaciar objetos"),()->destructive("clear_items"));row+=24;
                     button(left,row,usable,t("zianrct.npc.remove_loot","Quitar loot del entrenador"),()->destructive("remove_reward"));row+=26;
+                    row=undoButtons(left,usable,row);
                     label(t("zianrct.npc.edit_keeps_reserved","Editar no cambia premios ya reservados."),row,0xB8B8B8);contentHeight=row+22;
                 }
             }
@@ -111,6 +113,17 @@ public final class NpcEditorScreen extends ResponsiveScreen {
         });
         position();
     }
+    /** Deshacer el último cambio de premios: la misma acción dos veces, la segunda tras la pregunta del servidor. */
+    private int undoButtons(int left,int usable,int row){
+        if(state.confirmation().equals("undo")){
+            label(t("zianrct.npc.undo_question","¿Deshacer el último cambio de premios?"),row,0xF7E2AC);row+=18;
+            tip(button(left,row,usable/2-3,t("zianrct.npc.confirm_undo","Confirmar"),()->send("undo_reward","","")),t("zianrct.npc.undo_confirm_tip","Restaura la copia más reciente de zianrct-rewards.json.\nNo se puede rehacer."));
+            button(left+usable/2+3,row,usable/2-3,t("zianrct.common.cancel","Cancelar"),()->send("cancel","",""));
+        }else tip(button(left,row,usable,t("zianrct.npc.undo_reward","Deshacer último cambio de premios"),()->send("undo_reward","","")),
+                t("zianrct.npc.undo_tip","Vuelve al estado anterior de zianrct-rewards.json (se guardan las 10 últimas copias).\nEjemplo: te equivocaste al quitar un premio."));
+        return row+26;
+    }
+    private Button tip(Button button,String text){tips.put(button,Arrays.stream(text.split("\n")).<Component>map(Component::literal).toList());return button;}
     private String display(String id){
         String simple=id.replace("rassvet_leader_","").replace("rassvet_master_","");
         return simple.isEmpty()?id:Character.toUpperCase(simple.charAt(0))+simple.substring(1);
@@ -171,6 +184,7 @@ public final class NpcEditorScreen extends ResponsiveScreen {
         for(var label:labels){var shown=font.plainSubstrByWidth(label.text,label.maxWidth);if(label.centerX>=0)g.drawCenteredString(font,shown,label.centerX,y+32+label.row-scroll,label.color);else g.drawString(font,shown,x+12,y+32+label.row-scroll,label.color,false);}
         for(var renderable:renderables)if(renderable!=close)renderable.render(g,mx,my,partial);
         g.disableScissor();
+        if(my>=y+30&&my<y+h-48)for(var tip:tips.entrySet())if(tip.getKey().visible&&tip.getKey().isMouseOver(mx,my))queueTooltip(tip.getValue());
         close.render(g,mx,my,partial);
         if(!state.notice().isBlank()&&minecraft.player!=null){
             {String n=font.plainSubstrByWidth(com.ianblk.zianrct.Messages.decode(state.notice()).getString(),w-24);g.drawString(font,n,x+(w-font.width(n))/2,y+h-41,0xF2C14E,false);}
