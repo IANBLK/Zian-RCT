@@ -6,4 +6,4 @@ Enfoque híbrido: BATTLE_ENDED de RCT (RctBattleMedalListener -> TrainerRewardSe
 - [x] 2. [ZIAN-AUDIT] también en rechazos (result=REJECTED)
 - [x] 3. Formato v3 y premios de ejemplo (LeagueRewardDefaults, solo AveCoins coppercoin, UNIQUE)
 - [x] 4. Sección «Liga Rassvet» en /zianrct npc (modo LEAGUE, protocolo npc11)
-- [ ] 5. Pruebas unitarias
+- [x] 5. Pruebas unitarias
