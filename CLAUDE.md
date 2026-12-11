@@ -20,5 +20,7 @@ Tope de nivel por entrenador, medallas y Liga Rassvet sobre RCT y RCTAPI (NeoFor
 ## Este repo
 
 - Se hizo con otro flujo (ChatGPT) hasta la Fase 6. Revisa el estado real del código antes de asumir.
-- Comandos: `/zianrct` (cap get/set/add/remove, progress, reload), `/medals`, `zianrctbattle`. Tecla M para la pantalla de medallas.
+- Comandos: `/zianrct` (cap get/set/add/remove, progress, reload), `/medals`, `zianrctbattle`.
 - Un duelo de raid no cuenta como combate de líder (filtrar por tipo de batalla).
+- Recompensas de la Liga Rassvet (`reward/`): `zianrct-rewards.json` formato v3 con premios de ejemplo (`LeagueRewardDefaults`, solo AveCoins, únicos), copias (10), deshacer y registro; sección «Liga Rassvet» en `/zianrct npc`. Plan: `docs/plan/rct-liga-rassvet.md`.
+- La tecla M del medallero se quitó: la pantalla se abre solo con `/medallas` (o `/medals`).
