@@ -13,7 +13,10 @@ public final class RctTrainerOptions {
     private static Path path;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private RctTrainerOptions() {}
+    /** Avisos del último arranque para el OP; los escribe en el registro quien llama a boot. */
+    public static final List<String> warnings = new java.util.concurrent.CopyOnWriteArrayList<>();
     public static void boot(Path configDir) throws IOException {
+        warnings.clear();
         path=configDir.resolve("zianrct-trainer-options.json");
         Map<String,String> loaded=new LinkedHashMap<>();
         if(StorageFiles.exists(path)){
@@ -29,7 +32,11 @@ public final class RctTrainerOptions {
             }catch(RuntimeException error){throw new IOException("Opciones inválidas; archivo conservado",error);}
         }
         formats=Map.copyOf(loaded);
-        rewardConfig(TrainerRewardConfig.open(configDir.resolve("zianrct-rewards.json")).definitions());
+        var rewards=TrainerRewardConfig.open(configDir.resolve("zianrct-rewards.json"),com.ianblk.zianrct.reward.LeagueRewardDefaults.activeChain());
+        if(rewards.migrationNote()!=null)com.ianblk.zianrct.ZianRCT.LOGGER.info("[ZIAN-AUDIT] action=reward_config_migrated detail={}",rewards.migrationNote());
+        if(rewards.migrationNote()!=null && !com.ianblk.zianrct.reward.LeagueRewardDefaults.currencyAvailable())warnings.add("Los premios de ejemplo de la Liga usan "+com.ianblk.zianrct.reward.LeagueRewardDefaults.CURRENCY+"; sin AveCoins (o sin esa moneda) quedarán en revisión hasta que los cambies.");
+        if(rewards.deferredNote()!=null)warnings.add(rewards.deferredNote());
+        rewardConfig(rewards.definitions());
     }
     public static void rewardConfig(Map<String,RewardDefinition> definitions){
         Set<String> ids=new HashSet<>();

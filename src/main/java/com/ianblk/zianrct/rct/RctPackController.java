@@ -56,10 +56,11 @@ public final class RctPackController {
             return CompletableFuture.completedFuture(new ConfigReloadResult(false,Messages.of(error)));
         }
     }
-    public void regenerate(MinecraftServer server,String reason){
-        if(server==null || server!=activeServer || gate.isRunning())return;
-        try{gate.run(()->install(server,ConfigState.current(),reason),Runnable::run);}
-        catch(Exception error){ZianRCT.LOGGER.error("Standalone trainer loading failed; previous catalog retained",error);}
+    /** True si la recarga se aplicó; false si se omitió o falló (el catálogo anterior se conserva). */
+    public boolean regenerate(MinecraftServer server,String reason){
+        if(server==null || server!=activeServer || gate.isRunning())return false;
+        try{gate.run(()->install(server,ConfigState.current(),reason),Runnable::run);return true;}
+        catch(Exception error){ZianRCT.LOGGER.error("Standalone trainer loading failed; previous catalog retained",error);return false;}
     }
     /** Valida y prepara todo sin tocar el estado vivo; devuelve el cambio que lo aplica de golpe. */
     private Runnable install(MinecraftServer server,ZianRctConfig config,String reason){

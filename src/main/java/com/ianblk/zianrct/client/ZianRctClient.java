@@ -1,8 +1,6 @@
 package com.ianblk.zianrct.client;
 
 import com.ianblk.zianrct.network.MedalClientSnapshot;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
@@ -10,18 +8,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
 
 public final class ZianRctClient {
-    private static final KeyMapping OPEN_MEDALS_KEY = new KeyMapping(
-            "key.zianrct.open_medals",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_M,
-            "key.categories.zianrct"
-    );
-
     private ZianRctClient() {
     }
 
@@ -30,7 +19,6 @@ public final class ZianRctClient {
                 event.registerEntityRenderer(com.ianblk.zianrct.creator.CustomTrainerEntities.TYPE.get(),CustomTrainerRenderer::new);
                 event.registerEntityRenderer(com.ianblk.zianrct.creator.CustomTrainerEntities.LEGACY_TYPE.get(),CustomTrainerRenderer::new);
         });
-        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN_MEDALS_KEY));
         NeoForge.EVENT_BUS.addListener(ZianRctClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(ZianRctClient::onLoggingOut);
     }
@@ -41,9 +29,6 @@ public final class ZianRctClient {
         if (editor != null && minecraft.player != null) minecraft.setScreen(editor.mode()==com.ianblk.zianrct.npc.NpcEditorState.Mode.DESIGN
                 ?new CustomTrainerScreen(editor):new NpcEditorScreen(editor));
 
-        while (OPEN_MEDALS_KEY.consumeClick()) {
-            openMedalCase(minecraft);
-        }
         if (ClientMedalState.consumeOpenRequest()) {
             openMedalCase(minecraft);
         }
