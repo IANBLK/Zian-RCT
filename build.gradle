@@ -57,6 +57,8 @@ dependencies {
         exclude group: 'net.neoforged.fancymodloader', module: 'loader'
     }
 
+    localRuntime "curse.maven:zian-core-1883399:10400519"
+    testRuntimeOnly "curse.maven:zian-core-1883399:10400519"
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'com.google.code.gson:gson:2.10.1'
@@ -85,10 +87,3 @@ tasks.named('test', Test).configure {
 }
 
 tasks.named('jar') { from('LICENSE') { into 'META-INF' } }
-
-// Private resource: never exposes a duplicate sqlite module to NeoForge/Youer.
-configurations { sqliteBundled { transitive = false } }
-dependencies { sqliteBundled 'org.xerial:sqlite-jdbc:3.53.4.0' }
-tasks.named('processResources') {
- from(configurations.sqliteBundled) { into 'META-INF/zian-libraries'; rename { 'sqlite-jdbc.jar' } }
-}
