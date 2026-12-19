@@ -71,6 +71,7 @@ public final class StorageFiles {
     } catch (IOException error) { throw error; }
     catch (Exception error) { throw new IOException("SQLite driver unavailable; writes blocked", error); }
   }
+
   static final class Database implements AutoCloseable {
     final Connection connection;
     final FileChannel guard;
