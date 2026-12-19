@@ -8,6 +8,8 @@
 
 **Requiere RCT API; no necesita RCTMod.** No instales RCTMod junto con Zian RCT.
 
+**Requires [Zian Core](https://www.curseforge.com/minecraft/mc-mods/zian-core)** (SQLite driver) / **Requiere Zian Core**.
+
 Create custom trainer NPCs, teams, progression chains, level caps, medals and rewards through native administrative menus.
 
 Supported settings include single/double battles, repeat conditions, cooldowns and unique or timed rewards. Legendary trials can require a qualifying boss victory and reserve a specific result before delivery. Durable receipts and administrative recovery protect unfinished operations.

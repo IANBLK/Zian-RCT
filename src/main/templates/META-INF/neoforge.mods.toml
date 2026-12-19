@@ -67,3 +67,10 @@ type="required"
 versionRange="[5.12.0,6.0.0)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.zianrct]]
+modId="ziancore"
+type="required"
+versionRange="[1.0.0,)"
+ordering="NONE"
+side="BOTH"
