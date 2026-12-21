@@ -2,7 +2,7 @@
 
 **Language notice:** The current in-game interface, preset dialogues and administrator messages are primarily Spanish. English localization is incomplete. The English guide explains the controls and includes their Spanish button names. Changing Minecraft to English does not translate administrator-written NPC names, dialogues or configuration text.
 
-[English guide](docs/GUIDE.md) · [Guía en español](docs/GUIA_ES.md) · [Updating and recovery](docs/UPDATING.md) · [Current changes](CHANGELOG.md) · [Download](https://github.com/IANBLK/Zian-RCT/releases/latest)
+[Guía web (ES)](https://ianblk.github.io/Zian-Docs/rct/) · [Web guide (EN)](https://ianblk.github.io/Zian-Docs/en/rct/) · [English guide](docs/GUIDE.md) · [Guía en español](docs/GUIA_ES.md) · [Updating and recovery](docs/UPDATING.md) · [Current changes](CHANGELOG.md) · [Download](https://github.com/IANBLK/Zian-RCT/releases/latest)
 
 **Requires RCT API, not RCTMod.** Do not install RCTMod alongside Zian RCT.
 
