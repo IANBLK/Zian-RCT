@@ -1,0 +1,76 @@
+{
+  "name": "Zian RCT",
+  "projectId": 1722083,
+  "version": "0.3.1",
+  "jar": "zianrct-0.3.1.jar",
+  "sha256": "889d38fad2ab33c5060dc3dbe1850c7c41231c9b2712dec5e5b8c17bbd60ce48",
+  "dependencies": {
+    "zianrct": [
+      {
+        "modId": "avecoins",
+        "type": "optional",
+        "versionRange": "[0,)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "neoforge",
+        "type": "required",
+        "versionRange": "[21.1,)",
+        "ordering": "NONE",
+        "side": "BOTH"
+      },
+      {
+        "modId": "minecraft",
+        "type": "required",
+        "versionRange": "[1.21.1]",
+        "ordering": "NONE",
+        "side": "BOTH"
+      },
+      {
+        "modId": "cobblemon",
+        "type": "required",
+        "versionRange": "[1.8.2,1.9.0)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "rctapi",
+        "type": "required",
+        "versionRange": "[0.16.2-beta,0.17.0)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "rctmod",
+        "type": "incompatible",
+        "versionRange": "[0,)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "architectury",
+        "type": "required",
+        "versionRange": "[13.0.11,14.0.0)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "kotlinforforge",
+        "type": "required",
+        "versionRange": "[5.12.0,6.0.0)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      },
+      {
+        "modId": "ziancore",
+        "type": "required",
+        "versionRange": "[1.0.0,)",
+        "ordering": "NONE",
+        "side": "BOTH"
+      }
+    ]
+  },
+  "license": "MIT (code); third-party skins retain separate rights - see META-INF/ARTWORK-NOTICE.txt",
+  "uploaded": false
+}
