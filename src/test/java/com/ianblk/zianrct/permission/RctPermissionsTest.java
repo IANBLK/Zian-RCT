@@ -19,6 +19,11 @@ class RctPermissionsTest {
             throw new IllegalStateException("provider unavailable");
         }));
     }
+    @Test void storageAdminNodeAllowsLuckPermsGrantWithoutOpAndKeepsOpFallback() {
+        assertTrue(RctPermissions.evaluate("admin.storage", true, false, () -> LuckPermsLookup.Decision.TRUE));
+        assertTrue(RctPermissions.evaluate("admin.storage", true, true, () -> LuckPermsLookup.Decision.ABSENT));
+        assertFalse(RctPermissions.evaluate("admin.storage", true, false, () -> LuckPermsLookup.Decision.ABSENT));
+    }
     @Test void explicitDenialOverridesOperatorDefault() {
         assertFalse(RctPermissions.evaluate(true, () -> LuckPermsLookup.Decision.FALSE));
     }

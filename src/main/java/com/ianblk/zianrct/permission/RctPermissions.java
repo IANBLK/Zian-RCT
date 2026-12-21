@@ -7,8 +7,13 @@ public final class RctPermissions {
     private RctPermissions() {}
 
     public static boolean allows(CommandSourceStack source, String action, boolean administrative) {
-        if (source.getPlayer() == null) return source.hasPermission(2);
-        return evaluate(action, administrative, administrative ? source.hasPermission(2) : true, () -> {
+        return allows(source, action, administrative, 2);
+    }
+
+    /** Como allows(...), pero el respaldo sin LuckPerms exige el nivel OP indicado. */
+    public static boolean allows(CommandSourceStack source, String action, boolean administrative, int opLevel) {
+        if (source.getPlayer() == null) return source.hasPermission(opLevel);
+        return evaluate(action, administrative, administrative ? source.hasPermission(opLevel) : true, () -> {
             try {
                 return LuckPermsLookup.lookup(source.getPlayer(), "zianrct." + action);
             } catch (ReflectiveOperationException exception) {
