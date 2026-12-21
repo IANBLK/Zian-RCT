@@ -19,8 +19,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Copias rotativas, deshacer y registro de cambios de zianrct-rewards.json (adaptado de ConfigHistory de Zian-Utilities). */
-final class RewardConfigHistory {
-    static final int KEEP = 10;
+public final class RewardConfigHistory {
+    public static final int KEEP = 10;
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC);
     private static final Pattern NAME = Pattern.compile("(\\d{8}-\\d{6}-\\d{3})(?:-(\\d{1,9}))?");
     private static final long MAX_LOG_BYTES = 1L << 20;
@@ -28,14 +28,14 @@ final class RewardConfigHistory {
     private final int keep;
     private final Clock clock;
 
-    RewardConfigHistory(Path file, int keep, Clock clock) {
+    public RewardConfigHistory(Path file, int keep, Clock clock) {
         Path dir = file.toAbsolutePath().getParent().resolve("zianrct");
         this.file = file; this.backupDir = dir.resolve("config-backups"); this.changeLog = dir.resolve("config-changes.jsonl");
         this.keep = keep; this.clock = clock;
     }
 
     /** Devuelve la copia creada, o null si no había archivo. Un archivo que existe y no se puede leer lanza IOException. */
-    Path backup() throws IOException {
+    public Path backup() throws IOException {
         if (!StorageFiles.exists(file)) return null;
         byte[] data = StorageFiles.readAllBytes(file);
         StorageFiles.createDirectories(backupDir);
@@ -49,7 +49,7 @@ final class RewardConfigHistory {
     }
 
     /** Descarta la copia de una escritura que falló. */
-    void discard(Path backup) throws IOException {
+    public void discard(Path backup) throws IOException {
         if (backup != null) StorageFiles.deleteIfExists(backup);
     }
 
@@ -82,7 +82,7 @@ final class RewardConfigHistory {
         }
     }
 
-    List<Path> backups() throws IOException {
+    public List<Path> backups() throws IOException {
         if (!StorageFiles.isDirectory(backupDir)) return List.of();
         String prefix = file.getFileName() + ".";
         try (var s = StorageFiles.list(backupDir)) {

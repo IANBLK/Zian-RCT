@@ -40,11 +40,14 @@ public final class CustomTrainerStore {
         String content=GSON.toJson(json);
         if(content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>1048576)throw new IOException("Archivo demasiado grande.");
         Path temp=StorageFiles.createTempFile(path.getParent(),"zianrct-creator-",".tmp");
+        var history=new com.ianblk.zianrct.reward.RewardConfigHistory(path,com.ianblk.zianrct.reward.RewardConfigHistory.KEEP,java.time.Clock.systemUTC());
+        Path backup=history.backup();
         try{
             StorageFiles.writeString(temp,content);
             try(var channel=java.nio.channels.FileChannel.open(temp,StandardOpenOption.WRITE)){channel.force(true);}
             StorageFiles.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             definitions=Map.copyOf(next);
+        }catch(IOException|RuntimeException error){history.discard(backup);throw error;
         }finally{StorageFiles.deleteIfExists(temp);}
     }
     public static CustomTrainer decode(String json){
