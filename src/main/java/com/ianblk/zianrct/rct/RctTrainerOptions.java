@@ -57,11 +57,14 @@ public final class RctTrainerOptions {
         if(candidate.size()>256)throw new IOException("Máximo 256 formatos personalizados");
         var json=new JsonObject();json.addProperty("schemaVersion",1);json.add("formats",GSON.toJsonTree(candidate));
         Path temp=StorageFiles.createTempFile(path.getParent(),"zianrct-options-",".tmp");
+        var history=new RewardConfigHistory(path,RewardConfigHistory.KEEP,java.time.Clock.systemUTC());
+        Path backup=history.backup();
         try{
             StorageFiles.writeString(temp,GSON.toJson(json));
             try(var channel=java.nio.channels.FileChannel.open(temp,StandardOpenOption.WRITE)){channel.force(true);}
             StorageFiles.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             formats=Map.copyOf(candidate);
+        }catch(IOException|RuntimeException error){history.discard(backup);throw error;
         }finally{StorageFiles.deleteIfExists(temp);}
     }
 }

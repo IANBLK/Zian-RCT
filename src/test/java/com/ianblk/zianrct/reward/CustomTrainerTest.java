@@ -48,6 +48,14 @@ class CustomTrainerTest {
         assertEquals(CustomTrainer.SKINS.get(1),CustomTrainerStore.skins().get(trainer().id()));
         assertTrue(Files.exists(temp.resolve("zianrct-custom-trainers.json")));
     }
+    @Test void savingKeepsABackupOfThePreviousFile() throws Exception{
+        CustomTrainerStore.boot(temp);CustomTrainerStore.save(trainer());
+        Path backups=temp.resolve("zianrct/config-backups");
+        assertFalse(Files.exists(backups));
+        String before=Files.readString(temp.resolve("zianrct-custom-trainers.json"));
+        CustomTrainerStore.save(trainer());
+        try(var s=Files.list(backups)){var all=s.toList();assertEquals(1,all.size());assertEquals(before,Files.readString(all.get(0)));}
+    }
     @Test void generatedDialogueHasNonNullNativeSpeechKeysAtStartWinAndLoss(){
         var d=trainer();var resources=CustomTrainerResources.build(Map.of(d.id(),d));
         var dialogs=JsonParser.parseString(new String(resources.get("dialogs/trainers/single/"+d.id()+".json"),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

@@ -107,7 +107,11 @@ public final class RctBattleMedalListener {
             MinecraftServer server = winner.serverLevel().getServer();
             Runnable grant = () -> defeatedTrainerIds.forEach(trainerId -> {
                 try {
-                    if(state.getBattle()==null || !com.ianblk.zianrct.standalone.StandaloneRuntime.getInstance().getData(winner).ledger().record(state.getBattle().getBattleId(),trainerId,true,chain.stream().anyMatch(e->e.trainer().equals(trainerId))))return;
+                    var progress=com.ianblk.zianrct.standalone.StandaloneRuntime.getInstance().getData(winner);int capBefore=progress.getLevelCap();
+                    if(state.getBattle()==null || !progress.ledger().record(state.getBattle().getBattleId(),trainerId,true,chain.stream().anyMatch(e->e.trainer().equals(trainerId))))return;
+                    int capAfter=progress.getLevelCap();
+                    /* el aviso nunca debe bloquear los premios */
+                    if(capAfter>capBefore)try{winner.sendSystemMessage(com.ianblk.zianrct.Messages.format(net.minecraft.network.chat.Component.literal(ConfigState.current().messages().capUnlocked().replace("{cap}",Integer.toString(capAfter)))));}catch(RuntimeException noticeError){ZianRCT.LOGGER.warn("Cap unlocked notice failed",noticeError);}
                 } catch(Exception error) { ZianRCT.LOGGER.error("Victory progress not saved; awards blocked",error); return; }
                     /* un fallo en la medalla no debe impedir el premio, ni al revés, ni cortar a los demás entrenadores */
                     try {

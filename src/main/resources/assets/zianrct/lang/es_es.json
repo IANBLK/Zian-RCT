@@ -312,6 +312,7 @@
   "zianrct.reward.delivered_ready": "Recompensa repetible del entrenador %s entregada. Ya puedes volver a desafiarlo para obtener otra recompensa.",
   "zianrct.cmd.reload_sync_failed": "%s No se pudo reenviar el snapshot a %s jugador(es).",
   "zianrct.cmd.error": "%s",
+  "zianrct.storage.not_configured": "SQLite no está configurado",
   "zianrct.storage.unavailable": "Almacenamiento no disponible",
   "zianrct.storage.config_failed": "No se pudo guardar la configuración del almacenamiento",
   "zianrct.reward.cmd.failed_generic": "No se pudo completar la operación",
